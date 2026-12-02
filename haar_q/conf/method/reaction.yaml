@@ -1,0 +1,37 @@
+# @package _global_
+# Paired projected VMC using endpoint-specific Hamiltonians and a common occupation basis.
+calculation_sections: [common, model, network, optimizer, action]
+files:
+  fcidump: null
+  ref_energy: null
+reaction:
+  endpoints: {}
+  reference: null
+  reference_checkpoint: null
+  contrasts: {}
+  orbital_convention: ""
+action:
+  name: reaction
+  params:
+    endpoints: ${reaction.endpoints}
+    reference: ${reaction.reference}
+    reference_checkpoint: ${reaction.reference_checkpoint}
+    contrasts: ${reaction.contrasts}
+    orbital_convention: ${reaction.orbital_convention}
+    seed_count: ${sampling_control.seed_count}
+    target_basis_size: ${sampling_control.target_basis_size}
+    optimizer_steps: ${training.optimizer_steps}
+    unique_seeds: ${sampling_control.unique_seeds}
+    warmup_steps: ${options.method.reaction.warmup_steps}
+    transfer: ${options.method.reaction.transfer}
+    amplitude_batch_size: ${options.method.reaction.amplitude_batch_size}
+    refinement_count: ${options.method.reaction.refinement_count}
+    save_networks: ${options.method.reaction.save_networks}
+options:
+  method:
+    reaction:
+      warmup_steps: 10
+      transfer: true
+      save_networks: false
+      amplitude_batch_size: 0
+      refinement_count: 0   # External candidates per endpoint and maximum shared additions next cycle.

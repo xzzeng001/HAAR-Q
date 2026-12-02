@@ -20,12 +20,19 @@ from .version import __version__
 
 def _resolve_input_paths(runtime_config: DictConfig, input_dir: Path) -> None:
     """Anchor user-supplied files at the explicit YAML, even if Hydra changes directory."""
+    if OmegaConf.select(runtime_config, "action.name") == "reaction":
+        endpoints = runtime_config.action.params.endpoints
+        for key, value in endpoints.items():
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"Expected an FCIDUMP path for reaction endpoint {key}.")
+            endpoints[key] = str((input_dir / Path(value).expanduser()).resolve())
     for key in (
         "model.params.model_path",
         "model.params.xyz_file",
         "common.parent_path",
         "action.params.dataset_path",
         "action.params.src_fcidump",
+        "action.params.reference_checkpoint",
         "action.params.dst_optimized",
     ):
         value = OmegaConf.select(runtime_config, key)
@@ -38,7 +45,8 @@ def _resolve_input_paths(runtime_config: DictConfig, input_dir: Path) -> None:
 
 def _prepare_input(config: DictConfig, input_dir: Path | None, *, check: bool = False) -> DictConfig:
     """Resolve just the modules consumed by this job, while their interpolations still have a parent."""
-    if "calculation_sections" in config:
+    standard_input = "calculation_sections" in config
+    if standard_input:
         config = OmegaConf.create(
             {
                 key: OmegaConf.to_container(config[key], resolve=True, throw_on_missing=True)
@@ -47,14 +55,15 @@ def _prepare_input(config: DictConfig, input_dir: Path | None, *, check: bool = 
         )
         if config.model.name == "geometry" and config.model.params.get("xyz_file"):
             config.model.params.atoms = None
-        if input_dir is not None:
-            _resolve_input_paths(config, input_dir)
-        if check:
-            from .utility.selection_checks import validate_selection
-
-            validate_selection(config)
-    elif input_dir is not None:
+    if OmegaConf.select(config, "action.name") == "reaction" and OmegaConf.select(config, "model.name") == "fcidump":
+        config.model.params.model_path = None
+        config.model.params.ref_energy = None
+    if input_dir is not None:
         _resolve_input_paths(config, input_dir)
+    if check and standard_input:
+        from .utility.selection_checks import validate_selection
+
+        validate_selection(config)
     return config
 
 

@@ -1,5 +1,16 @@
 # HAAR-Q changelog
 
+## 0.9.0
+
+0.8.1 → 0.9.0 (MINOR). A new `method=reaction` computes electronic energy
+differences with projected HAAR-VMC across matched molecular Hamiltonians.
+The calculation supports reference-network transfer, shared determinant
+selection and optional refinement using external residuals across endpoints.
+VMC checkpoints now record network settings for reuse in reaction calculations.
+Reaction inputs, independent FCI controls and a numerical report cover collinear
+H + H₂ exchange, its model FCI saddle, and HCN → HNC isomerization.
+[Method and outputs](docs/reaction-vmc.md)
+
 ## 0.8.1
 
 0.8.0 → 0.8.1 (PATCH). This release adds molecular benchmarks and published

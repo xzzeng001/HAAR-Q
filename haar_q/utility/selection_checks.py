@@ -45,7 +45,12 @@ def validate_selection(config: DictConfig) -> None:
     system = config.model.name
     method = config.action.name
     params = config.action.params
-    if system in _MODEL_FILES and not config.model.params.get("model_path"):
+    if method == "reaction":
+        if system != "fcidump" or config.network.name not in {"mlp/u1u1", "transformers/u1u1"}:
+            raise ValueError("method=reaction requires system=fcidump and a molecular u1u1 network.")
+        if config.common.get("parent_path"):
+            raise ValueError("method=reaction starts a paired calculation from the input endpoint files.")
+    elif system in _MODEL_FILES and not config.model.params.get("model_path"):
         # Orbital SCI can restore its rotated model from the checkpoint's saved model_path.
         if not (method == "haar_with_orbit" and _has_checkpoint_source(config)):
             raise ValueError(f"system={system} requires files.{_MODEL_FILES[system]} to point to a model file.")

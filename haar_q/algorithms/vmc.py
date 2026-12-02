@@ -130,6 +130,9 @@ class VmcConfig:
         model = context.create_model(runtime_config.model)
         network = context.create_network(runtime_config.network, model, checkpoint_data.get("network"))
         data = checkpoint_data
+        data["network_config"] = omegaconf.OmegaConf.to_container(runtime_config.network, resolve=True)
+        if hasattr(model, "n_qubits") and hasattr(model, "n_electrons") and hasattr(model, "n_spins"):
+            data["sector"] = (model.n_qubits // 2, model.n_electrons, model.n_spins)
 
         # Create Optimizer
         optimizer = context.create_optimizer(

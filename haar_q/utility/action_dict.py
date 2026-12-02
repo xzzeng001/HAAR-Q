@@ -74,7 +74,7 @@ def create_action(action: omegaconf.DictConfig) -> ActionProto:
         return dacite.from_dict(
             data_class=action_dict[name],
             data=data,
-            config=dacite.Config(cast=DACITE_CAST, strict=name in {"vmc", "haar", "imag", "excited"}),
+            config=dacite.Config(cast=DACITE_CAST, strict=name in {"vmc", "haar", "imag", "excited", "reaction"}),
         )
     except dacite.UnexpectedDataError as exc:
         keys = ", ".join(sorted(exc.keys))

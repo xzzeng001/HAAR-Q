@@ -51,6 +51,26 @@ partitioning, and multi-reference SCI on Cr₂, see the
 The guides tabulate the published benzene correlation energies and their equivalent
 total energies for comparison with HAAR-Q's selected-space Ritz energy.
 
+### Electronic reaction energies
+
+`method=reaction` runs projected HAAR-VMC across matched molecular geometries.
+It transfers a reference wavefunction, samples a common set of determinant labels,
+and reports signed energy differences after optimizing each endpoint. Supply a
+transition-state geometry to calculate a forward and reverse electronic barrier.
+For a geometry along a path, the same contrasts measure its energy above each endpoint.
+
+```powershell
+python -m haar_q -i examples/reactions/h3-exchange.yaml
+python -m haar_q -i examples/reactions/h3-saddle.yaml
+python -m haar_q -i examples/reactions/hcn-hnc.yaml
+```
+
+The inputs ship with integrals. The H₃ saddle example includes an independent
+FCI stationary-point and vibrational-curvature check. The [method guide](docs/reaction-vmc.md) explains
+how to define a new reaction. The [examples and controls](examples/reactions/README.md)
+give independent FCI checks, and the [numerical report (PDF, 中文)](docs/reaction-vmc-report.pdf)
+compares transfer across random seeds and records a failed endpoint optimization.
+
 ### Molecular benchmarks
 
 | System | Active electrons / spatial orbitals | What the example tests |
@@ -72,6 +92,7 @@ model, network and optimizer it needs.
 | Action | What it computes | Starting data or additional input |
 | --- | --- | --- |
 | `vmc` | Optimizes the neural wavefunction on sampled and Hamiltonian-connected configurations. The legacy sampled estimator is also available. | A model, a sampling-capable network and an optimizer |
+| `reaction` | Computes projected HAAR-VMC energy differences on a common selected space. | Matched FCIDUMPs, orbital convention, reference geometry and signed contrasts |
 | `haar` | Expands a selected CI space, computes Ritz states with Lanczos, and fits the network for the next cycle. | A model and a network with unique sampling; the checkpoint stores the pool and requested Ritz states |
 | `excited` | Solves for the lowest states on each HAAR-selected space and fits the network to their combined probability. | Set `states.roots`, counting the ground state. The `ROOTS` file lists total energies, excitation gaps and projected residuals. |
 | `forces` | Computes the analytical nuclear force on a chosen fixed-space CI energy surface. | A matching closed-shell geometry and a canonical `haar` or `excited` checkpoint from v0.5.0 or later. |
@@ -302,6 +323,7 @@ in the launch directory. Each invocation uses its own timestamped directory.
 | Output | Contents |
 | --- | --- |
 | `OSZICAR` | Compact convergence history for VMC and HAAR-SCI. Use this file to follow cycle energies and configuration counts. |
+| `REACTION.tsv`, `REACTION.json` | Signed energy differences by cycle in Eh and kcal/mol (TSV), plus endpoint energies, residuals and common basis sizes (JSON). |
 | `ROOTS` | In an `excited` run, one row per cycle and state with energy rank, basis size, total energy, gap above root 0 and projected residual norm. |
 | `FORCES` | In a `forces` run, the selected root's total energy and one Cartesian force vector per atom, in input atom order and hartree/bohr. |
 | `OUTCAR` | Human-readable run information, settings, detailed iteration logs and diagnostics. |

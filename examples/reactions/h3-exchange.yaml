@@ -1,0 +1,43 @@
+# Full fixed-spin-sector control. Reduce sampling_control to study basis truncation.
+defaults:
+  - method: reaction
+  - system: fcidump
+  - ansatz: mlp
+  - optim: adam
+  - _self_
+
+common:
+  device: cpu
+  gpu_devices: []
+  dtype: float64
+  max_relative_step: 3
+  parent_path: null
+  random_seed: 2333
+  checkpoint_interval: 5
+symmetry: u1u1
+reaction:
+  reference: R
+  endpoints: {R: H3-r.FCIDUMP, S: H3-s.FCIDUMP, P: H3-p.FCIDUMP}
+  orbital_convention: 'Three hydrogen sites A,B,C in fixed atom order, symmetric-orthogonalized STO-3G 1s AOs, total electronic energies including nuclear repulsion.'
+  contrasts:
+    forward_path: {S: 1, R: -1}
+    reverse_path: {S: 1, P: -1}
+    exchange: {P: 1, R: -1}
+sampling_control:
+  seed_count: 9
+  target_basis_size: 9
+  unique_seeds: true
+training:
+  optimizer_steps: 150
+  learning_rate: 0.015
+options:
+  method:
+    reaction:
+      transfer: true
+      warmup_steps: 50
+  ansatz:
+    mlp: {hidden: [24]}
+hydra:
+  searchpath: [pkg://haar_q.conf]
+  run:
+    dir: outputs/h3-exchange/${now:%Y-%m-%d_%H-%M-%S-%f}

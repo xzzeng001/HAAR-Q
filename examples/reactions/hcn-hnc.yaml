@@ -1,0 +1,41 @@
+# Full fixed-spin-sector control. Reduce sampling_control to study basis truncation.
+defaults:
+  - method: reaction
+  - system: fcidump
+  - ansatz: mlp
+  - optim: adam
+  - _self_
+
+common:
+  device: cpu
+  gpu_devices: []
+  dtype: float64
+  max_relative_step: 3
+  parent_path: null
+  random_seed: 2333
+  checkpoint_interval: 5
+symmetry: u1u1
+reaction:
+  reference: HCN
+  endpoints: {HCN: HCN.FCIDUMP, HNC: HNC.FCIDUMP}
+  orbital_convention: 'C,N,H order and fixed CN axis; RHF STO-3G sigma valence CAS(6e,5o), occupied and virtual blocks aligned to HCN by cross-AO overlap; nuclear and frozen-core offsets included.'
+  contrasts:
+    isomerization: {HNC: 1, HCN: -1}
+sampling_control:
+  seed_count: 100
+  target_basis_size: 100
+  unique_seeds: true
+training:
+  optimizer_steps: 200
+  learning_rate: 0.008
+options:
+  method:
+    reaction:
+      transfer: true
+      warmup_steps: 60
+  ansatz:
+    mlp: {hidden: [24]}
+hydra:
+  searchpath: [pkg://haar_q.conf]
+  run:
+    dir: outputs/hcn-hnc/${now:%Y-%m-%d_%H-%M-%S-%f}

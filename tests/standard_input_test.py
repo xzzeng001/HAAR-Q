@@ -53,7 +53,20 @@ def test_published_hamiltonian_inputs(
 
 
 @pytest.mark.parametrize(
-    "method", ["vmc", "haar", "excited", "forces", "guide", "pretrain", "pert", "chop_imag", "orbit", "haar_with_orbit"]
+    "method",
+    [
+        "vmc",
+        "reaction",
+        "haar",
+        "excited",
+        "forces",
+        "guide",
+        "pretrain",
+        "pert",
+        "chop_imag",
+        "orbit",
+        "haar_with_orbit",
+    ],
 )
 def test_single_method_selector_composes_its_complete_action(
     method: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path

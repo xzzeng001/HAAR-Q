@@ -1,7 +1,7 @@
 # HAAR-Q calculation input. Launch with python -m haar_q -i input.yaml
 # Edit the four choices below, or override any choice on the command line.
 defaults:
-  - method: vmc        # vmc, haar, excited, forces, guide, pretrain, pert, chop_imag, orbit, haar_with_orbit
+  - method: vmc        # vmc, reaction, haar, excited, forces, guide, pretrain, pert, chop_imag, orbit, haar_with_orbit
   - system: fcidump    # fcidump, geometry (PySCF), hubbard, ising, openfermion, optimized_basis
   - ansatz: mlp        # mlp, transformers, mps (lattice models only)
   - optim: adam        # adam, lbfgs
@@ -52,12 +52,25 @@ states:                            # method=excited: lowest states on the select
 forces:                            # method=forces: fixed-space nuclear forces for a geometry SCI checkpoint.
   root: 0                          # Zero-based energy rank. Set common.parent_path to the matching checkpoint.
 
+reaction:  # Used by method=reaction. Each endpoint file includes its molecular energy offset.
+  reference: R
+  reference_checkpoint: null  # Optional VMC data.pth or saved endpoint .pth with matching network architecture.
+  endpoints: {R: examples/reactions/H3-r.FCIDUMP, S: examples/reactions/H3-s.FCIDUMP, P: examples/reactions/H3-p.FCIDUMP}
+  contrasts: {exchange: {P: 1, R: -1}, path_height: {S: 1, R: -1}}
+  orbital_convention: Same ordered three hydrogen centers, moving Lowdin 1s basis, STO-3G, all electrons, nuclear repulsion included.
+
 # Module-specific settings can coexist here. Only selected modules participate in the job.
 options:
   system:
     fcidump:
       cache_layout: standard         # mapped streams the first spin expansion directly to disk.
   method:
+    reaction:
+      transfer: true                 # Initialize every endpoint from the warmed-up reference network.
+      warmup_steps: 10               # Projected energy updates at the reference before paired training.
+      refinement_count: 0            # Maximum external residual candidates per endpoint and additions next cycle.
+      amplitude_batch_size: 0        # Positive values chunk network evaluations on the common basis.
+      save_networks: false           # Save each final endpoint network. REACTION.json lists the checkpoint paths.
     vmc:
       hamiltonian_guided: true       # Expand the basis and minimize its projected energy without Lanczos.
       amplitude_batch_size: 0        # 0 uses a full batch. A positive limit bounds VMC activation memory.

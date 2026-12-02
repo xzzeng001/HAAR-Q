@@ -143,7 +143,8 @@ def test_guided_loop_uses_chunked_update_and_same_checkpoint(monkeypatch: pytest
     assert writer.values["vmc/energy"][0] == pytest.approx(energy.item(), rel=1e-12)
     assert len(context.model.apply_calls) == 1
     assert context.saved[0][0]["vmc"] == {"global": 1, "local": 1}
-    assert set(context.saved[0][0]) == {"vmc", "network", "optimizer"}
+    assert set(context.saved[0][0]) == {"vmc", "network", "optimizer", "network_config"}
+    assert context.saved[0][0]["network_config"] == {}  # This test supplies an empty network configuration.
 
 
 @pytest.mark.parametrize("value", [-1, 1.5, True, "2"])
