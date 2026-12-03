@@ -1,0 +1,2 @@
+# Keep distributed reaction integral fingerprints portable across Git clients.
+examples/reactions/*.FCIDUMP text eol=lf

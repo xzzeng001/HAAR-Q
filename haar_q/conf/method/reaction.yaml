@@ -27,11 +27,17 @@ action:
     amplitude_batch_size: ${options.method.reaction.amplitude_batch_size}
     refinement_count: ${options.method.reaction.refinement_count}
     save_networks: ${options.method.reaction.save_networks}
+    support_mode: ${options.method.reaction.support_mode}
+    support_cap: ${options.method.reaction.support_cap}
+    save_snapshots: ${options.method.reaction.save_snapshots}
 options:
   method:
     reaction:
       warmup_steps: 10
       transfer: true
       save_networks: false
+      support_mode: union   # Use independent for endpoint-local selection and refinement.
+      support_cap: 0        # Maximum fitted determinants per endpoint. Zero keeps all proposals.
+      save_snapshots: false # Save normalized amplitudes and packed determinant labels each cycle.
       amplitude_batch_size: 0
       refinement_count: 0   # External candidates per endpoint and maximum shared additions next cycle.

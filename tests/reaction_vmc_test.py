@@ -72,6 +72,92 @@ def optimizer(net: NetworkProto) -> torch.optim.Optimizer:
     return torch.optim.SGD(net.parameters(), lr=0.05)
 
 
+@pytest.mark.parametrize("mode", ["union", "independent"])
+@pytest.mark.parametrize("transfer", [False, True])
+def test_support_and_initialization_are_independent_factors(mode: str, transfer: bool) -> None:
+    h = torch.diag(torch.tensor([1, 2, 5, 10], dtype=torch.complex128))
+    models = cast(dict[str, ModelProto], {"A": Dense(h, 1), "B": Dense(h, 3)})
+    nets = cast(dict[str, NetworkProto], {"A": Table([1, 2, 3, 4], 0), "B": Table([4, 3, 2, 1], 2)})
+    seen = {}
+
+    def capture(cycle: int, name: str, basis: torch.Tensor, state: torch.Tensor, energy: float) -> None:
+        rows = basis.flatten().long()
+        seen[name] = rows.tolist()
+        assert cycle == 1 and state.norm().item() == pytest.approx(1.0)
+        expected_weights = [1, 2, 3, 4] if name == "A" or transfer else [4, 3, 2, 1]
+        expected = torch.tensor(expected_weights, dtype=torch.complex128)[rows]
+        torch.testing.assert_close(state, expected / expected.norm())
+        assert energy == pytest.approx(torch.vdot(state, h[rows][:, rows] @ state).real.item())
+
+    c = run_reaction_vmc(
+        models,
+        nets,
+        lambda net: torch.optim.SGD(net.parameters(), lr=0),
+        {"d": {"B": 1, "A": -1}},
+        ReactionVMCSettings(1, 2, 1, 1, 0, transfer, support_mode=mode),
+        "A",
+        observer=capture,
+    )[0]
+    assert seen == ({"A": [0, 1], "B": [2, 3]} if mode == "independent" else dict.fromkeys(models, list(range(4))))
+    assert c.differences["d"] == pytest.approx(c.energies["B"] - c.energies["A"], abs=1e-13)
+    assert c.support_sizes == {name: len(rows) for name, rows in seen.items()}
+    assert c.proposal_sizes == {"A": 2, "B": 2}
+    assert c.basis_size == 4
+    assert c.fit_evaluations == {"A": 1, "B": 1}
+    assert c.matvec_calls == {"A": 2, "B": 2}
+    assert c.selection_calls == {"A": 1, "B": 1}
+
+
+def test_cap_ranks_normalized_probabilities_with_packed_row_ties() -> None:
+    # After normalization each endpoint has the same probabilities in reverse order.
+    # The maximum probabilities tie on rows 0 and 3; the tie must select row 0.
+    h = torch.eye(4, dtype=torch.complex128)
+    models = cast(dict[str, ModelProto], {"A": Dense(h, 1), "B": Dense(h, 3)})
+    nets = cast(dict[str, NetworkProto], {"A": Table([4, 2, 1, 1], 0), "B": Table([64, 64, 128, 256], 2)})
+    rows_seen = []
+    trace = run_reaction_vmc(
+        models,
+        nets,
+        lambda net: torch.optim.SGD(net.parameters(), lr=0),
+        {"d": {"B": 1, "A": -1}},
+        ReactionVMCSettings(1, 2, 1, 2, 1, False, 1, support_cap=1),
+        "A",
+        observer=lambda cycle, name, basis, psi, energy: rows_seen.append(basis.tolist()),
+    )
+    assert rows_seen == [[[0]]] * 4
+    assert trace[0].warmup_evaluations == {"A": 1, "B": 0}
+    assert trace[0].matvec_calls == {"A": 3, "B": 2}
+    assert trace[1].selection_calls == {"A": 1, "B": 1}
+
+
+def test_independent_refinement_proposals_stay_at_their_source() -> None:
+    h = torch.ones((4, 4), dtype=torch.complex128)
+    models = cast(dict[str, ModelProto], {"A": ScreeningDense(h, 1), "B": ScreeningDense(h, 3)})
+    nets = cast(dict[str, NetworkProto], {"A": Table([1, 1, 1, 1], 0), "B": Table([1, 1, 1, 1], 2)})
+    rows = {}
+    history = run_reaction_vmc(
+        models,
+        nets,
+        lambda net: torch.optim.SGD(net.parameters(), lr=0),
+        {"d": {"B": 1, "A": -1}},
+        ReactionVMCSettings(1, 1, 1, 2, 0, False, refinement_count=1, support_mode="independent"),
+        "A",
+        observer=lambda cycle, name, basis, psi, energy: rows.update({(cycle, name): basis.flatten().tolist()}),
+    )
+    assert rows == {(1, "A"): [0], (1, "B"): [2], (2, "A"): [0, 1], (2, "B"): [2, 3]}
+    assert history[0].external_residual_norms == {"A": 1, "B": 1}
+    assert history[0].matvec_calls == {"A": 3, "B": 3}
+    assert history[0].candidate_size == history[0].refinement_size == 2
+    assert history[1].candidate_size == history[1].refinement_size == 0
+
+
+def test_invalid_support_parameters() -> None:
+    with pytest.raises(ValueError, match="support_mode"):
+        ReactionVMCSettings(support_mode="combined")
+    with pytest.raises(ValueError, match="support_cap"):
+        ReactionVMCSettings(support_cap=-1)
+
+
 @pytest.mark.parametrize("batch", [0, 1])
 def test_shift_transfer_and_union(batch: int) -> None:
     matrix = torch.tensor([[1, -1j, 0], [1j, -1, 0.5], [0, 0.5, 2]], dtype=torch.complex128)

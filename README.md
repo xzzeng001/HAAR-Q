@@ -53,9 +53,15 @@ total energies for comparison with HAAR-Q's selected-space Ritz energy.
 
 ### Electronic reaction energies
 
+For paired versus independent selection, capped determinant budgets, spin-filtered
+restarts, a classical selected-CI/PT2 baseline and offline decomposition against
+Ritz and FCI references, see the
+[reaction benchmark protocol](docs/reaction-protocol.md).
+
 `method=reaction` runs projected HAAR-VMC across matched molecular geometries.
-It transfers a reference wavefunction, samples a common set of determinant labels,
-and reports signed energy differences after optimizing each endpoint. Supply a
+By default it transfers reference weights and fits each endpoint on the union
+of the proposed determinants. Both choices can be varied independently. It
+reports signed energy differences after optimizing each endpoint. Supply a
 transition-state geometry to calculate a forward and reverse electronic barrier.
 For a geometry along a path, the same contrasts measure its energy above each endpoint.
 

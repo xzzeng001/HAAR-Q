@@ -66,6 +66,9 @@ options:
       cache_layout: standard         # mapped streams the first spin expansion directly to disk.
   method:
     reaction:
+      support_mode: union            # union or independent. Orthogonal to the transfer switch.
+      support_cap: 0                 # Maximum actual support size per endpoint; zero disables capping.
+      save_snapshots: false          # Export each cycle for offline spin, overlap and error diagnostics.
       transfer: true                 # Initialize every endpoint from the warmed-up reference network.
       warmup_steps: 10               # Projected energy updates at the reference before paired training.
       refinement_count: 0            # Maximum external residual candidates per endpoint and additions next cycle.

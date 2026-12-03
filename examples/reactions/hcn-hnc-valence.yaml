@@ -1,0 +1,44 @@
+# Fixed geometries and atom mapping from hcn-hnc.yaml. Include all valence pi and sigma orbitals.
+defaults:
+  - method: reaction
+  - system: fcidump
+  - ansatz: mlp
+  - optim: adam
+  - _self_
+
+common:
+  device: cpu
+  gpu_devices: []
+  dtype: float64
+  max_relative_step: 3
+  parent_path: null
+  random_seed: 2333
+  checkpoint_interval: 5
+symmetry: u1u1
+reaction:
+  reference: HCN
+  endpoints: {HCN: HCN-valence.FCIDUMP, HNC: HNC-valence.FCIDUMP}
+  orbital_convention: 'C,N,H order along the CN axis; RHF/STO-3G CAS(10e,9o); occupied/virtual valence subspaces aligned separately by cross-AO overlap to HCN; scalar includes both frozen 1s cores and nuclear repulsion.'
+  contrasts:
+    isomerization: {HNC: 1, HCN: -1}
+sampling_control:
+  seed_count: 128
+  target_basis_size: 256
+  unique_seeds: true
+training:
+  optimizer_steps: 200
+  learning_rate: 0.008
+options:
+  method:
+    reaction:
+      transfer: true
+      warmup_steps: 60
+      support_mode: union
+      support_cap: 128
+      save_snapshots: true
+  ansatz:
+    mlp: {hidden: [24]}
+hydra:
+  searchpath: [pkg://haar_q.conf]
+  run:
+    dir: outputs/hcn-hnc-valence/${now:%Y-%m-%d_%H-%M-%S-%f}

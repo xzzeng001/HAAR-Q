@@ -1,5 +1,10 @@
 # Reaction energies with projected HAAR-VMC
 
+Version 0.10 adds independent supports, optional fitted-space caps, state exports,
+and offline spin and energy diagnostics. See the [research protocol](reaction-protocol.md)
+for the four-arm design and scoring definitions. The v0.9.0 report below documents
+the original union-support experiments.
+
 Each geometry has its own Hamiltonian and wavefunction. HAAR-Q can warm up
 one wavefunction, copy it to the other geometries, then optimize all of them
 on a common set of determinant labels. The primary output is an electronic

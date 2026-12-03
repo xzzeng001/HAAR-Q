@@ -1,5 +1,17 @@
 # HAAR-Q changelog
 
+## 0.10.0
+
+0.9.0 → 0.10.0 (MINOR). Reaction VMC gains independent endpoint selection,
+determinant budgets, per-cycle state snapshots and work measurements. Offline
+analysis recovers truncation and fitting errors, spin and root weights. A
+reference-free restart selector screens total spin before comparing variational
+energies. A deterministic selected-CI control computes variational and
+Epstein–Nesbet PT2 contrasts for tractable sectors. The H₃ and full-valence
+HCN/HNC inputs include 40 final-cycle results per system, a four-arm study
+runner and a paired statistical analysis for complete A–D blocks.
+[Theory and reproducibility protocol](docs/reaction-protocol.md)
+
 ## 0.9.0
 
 0.8.1 → 0.9.0 (MINOR). A new `method=reaction` computes electronic energy

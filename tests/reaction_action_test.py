@@ -2,6 +2,7 @@
 
 import csv
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -131,6 +132,7 @@ def test_vmc_checkpoint_roundtrip_through_saved_endpoint(
     cfg = OmegaConf.load(endpoint_input)
     cfg.reaction.reference_checkpoint = "trained/data.pth"
     cfg.options.method.reaction.save_networks = True
+    cfg.options.method.reaction.save_snapshots = True
     cfg.options.method.reaction.warmup_steps = 0
     cfg.training.learning_rate = 0
     OmegaConf.save(cfg, endpoint_input)
@@ -146,6 +148,9 @@ def test_vmc_checkpoint_roundtrip_through_saved_endpoint(
         cli.main()
         payload = json.loads((run / "REACTION.json").read_text())
         assert set(payload["network_checkpoints"]) == set(cfg.reaction.endpoints)
+        state = torch.load(run / payload["snapshots"][0], weights_only=True, map_location="cpu")
+        assert len(state["reference_checkpoint_sha256"]) == 64
+        assert state["reference_checkpoint_sha256"] == payload["reference_checkpoint_sha256"]
         for rel in payload["network_checkpoints"].values():
             endpoint = torch.load(run / rel, map_location="cpu", weights_only=True)
             assert endpoint["network"].keys() == final_weights.keys()
@@ -205,3 +210,35 @@ def test_publication_failure_leaves_no_partial_network_checkpoint(
         (stage / "REACTION.tsv").touch()
         (stage / "REACTION.json").touch()
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("mode", ["independent", "union"])
+def test_snapshot_from_public_input_matches_report(
+    mode: str, endpoint_input: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = tmp_path / mode
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "haar-q",
+            "-i",
+            str(endpoint_input),
+            f"options.method.reaction.support_mode={mode}",
+            "options.method.reaction.support_cap=2",
+            "options.method.reaction.save_snapshots=true",
+            f"hydra.run.dir={run}",
+        ],
+    )
+    cli.main()
+    data = json.loads((run / "REACTION.json").read_text())
+    (snapshot,) = data["snapshots"]
+    state = torch.load(run / snapshot, weights_only=True, map_location="cpu")
+    assert state["format"] == "haar-q-reaction-snapshot-v1"
+    assert state["sector"] == data["sector"]
+    assert state["cycle"] == 1 and data["training_wall_seconds"] > 0
+    for name, endpoint in state["endpoints"].items():
+        assert len(endpoint["basis"]) == data["cycles"][0]["support_sizes"][name] == 2
+        assert endpoint["energy_Eh"] == data["cycles"][0]["energies"][name]
+        assert torch.linalg.vector_norm(endpoint["amplitudes"]).item() == pytest.approx(1)
+        assert endpoint["sha256"] == hashlib.sha256(Path(endpoint["fcidump"]).read_bytes()).hexdigest()

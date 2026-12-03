@@ -41,8 +41,8 @@ def exchange(output: Path) -> None:
     print(f"H3 S-R={energies[1] - energies[0]:.12f} P-R={energies[2] - energies[0]:.12f} Eh")
 
 
-def isomerization(output: Path) -> None:
-    """Freeze the two atomic cores and occupied pi orbitals in each restricted HF solution."""
+def isomerization(output: Path, *, full_valence: bool = False) -> None:
+    """Match valence orbitals while preserving the occupied and virtual subspaces."""
     energies = []
     ref_mol = None
     ref_coeff = None
@@ -55,10 +55,13 @@ def isomerization(output: Path) -> None:
             raise RuntimeError(f"RHF failed for {name}.")
         labels = symm.label_orb_symm(mol, mol.irrep_name, mol.symm_orb, mf.mo_coeff)
         # The two deepest sigma orbitals are the C and N cores.
-        active = np.flatnonzero(np.array(labels) == "A1")[2:]
-        if list(mf.mo_occ[active]) != [2, 2, 2, 0, 0]:
-            raise ValueError("The sigma valence active-space occupations changed.")
-        cas = mcscf.CASCI(mf, 5, 6)
+        sigma = np.flatnonzero(np.array(labels) == "A1")
+        active = np.setdiff1d(np.arange(mol.nao_nr()), sigma[:2]) if full_valence else sigma[2:]
+        ncas, nelec = (9, 10) if full_valence else (5, 6)
+        nocc = nelec // 2
+        if list(mf.mo_occ[active]) != [2] * nocc + [0] * (ncas - nocc):
+            raise ValueError("The selected valence active-space occupations changed.")
+        cas = mcscf.CASCI(mf, ncas, nelec)
         mo = np.asarray(cas.sort_mo(active.tolist(), base=0))
         c = mo[:, cas.ncore : cas.ncore + cas.ncas]
         if ref_coeff is None:
@@ -67,7 +70,7 @@ def isomerization(output: Path) -> None:
             ref_mol, ref_coeff = mol, c.copy()
         else:
             cross = gto.intor_cross("int1e_ovlp", ref_mol, mol)
-            for block in (slice(0, 3), slice(3, 5)):
+            for block in (slice(0, nocc), slice(nocc, ncas)):
                 overlap = ref_coeff[:, block].T @ cross @ c[:, block]
                 u, s, vt = np.linalg.svd(overlap)
                 if min(s) < 1e-8:
@@ -75,18 +78,23 @@ def isomerization(output: Path) -> None:
                 c[:, block] = c[:, block] @ (vt.T @ u.T)
                 print(f"{name} active cross-overlap singular values: {s}")
         h1, scalar = cas.get_h1eff(mo)
-        energies.append(save(output / f"{name}.FCIDUMP", h1, cas.get_h2eff(mo), 6, 0, scalar))
+        suffix = "-valence" if full_valence else ""
+        energies.append(save(output / f"{name}{suffix}.FCIDUMP", h1, cas.get_h2eff(mo), nelec, 0, scalar))
     print(f"HNC-HCN={energies[1] - energies[0]:.12f} Eh")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument("--valence-only", action="store_true", help="Generate just the (10e,9o) HCN/HNC models.")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     lib.num_threads(1)
-    exchange(args.output)
-    isomerization(args.output)
+    if args.valence_only:
+        isomerization(args.output, full_valence=True)
+    else:
+        exchange(args.output)
+        isomerization(args.output)
 
 
 if __name__ == "__main__":

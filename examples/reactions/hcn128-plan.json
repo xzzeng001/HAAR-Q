@@ -1,0 +1,51 @@
+{
+  "version": "0.10.0",
+  "case": "hcn-hnc-valence",
+  "input": "hcn-hnc-valence.yaml",
+  "profile": "study",
+  "arms": {
+    "A": [
+      "independent",
+      false
+    ],
+    "B": [
+      "independent",
+      true
+    ],
+    "C": [
+      "union",
+      false
+    ],
+    "D": [
+      "union",
+      true
+    ]
+  },
+  "seeds": [
+    2333,
+    2334,
+    2335,
+    2336,
+    2337,
+    2338,
+    2339,
+    2340,
+    2341,
+    2342
+  ],
+  "caps": [
+    128
+  ],
+  "runs": 40,
+  "contrast_names": [
+    "isomerization"
+  ],
+  "reference_endpoint_energies_Eh": {
+    "HCN": -91.840264550648,
+    "HNC": -91.789000685509
+  },
+  "reference_fcidump_sha256_lf": {
+    "HCN": "b2bc2d5494365e17360109661d990dc10c1d20eb30bc426f41a1826848bf6d83",
+    "HNC": "a20f90d647295d92b907a832f16c69a37086fa7decb90d145e91c24c2935dc82"
+  }
+}

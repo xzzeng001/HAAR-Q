@@ -3,11 +3,14 @@
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
+import hashlib
 import json
 import logging
 import math
 from pathlib import Path
+import platform
 import tempfile
+import time
 from typing import Any, cast
 import zipfile
 
@@ -21,7 +24,41 @@ from ..version import __version__
 from .reaction_vmc import ReactionVMCSettings, run_reaction_vmc
 
 
-_RESULTS = ("REACTION_NETWORKS", "REACTION.tsv", "REACTION.json")
+_RESULTS = ("REACTION_NETWORKS", "REACTION_SNAPSHOTS", "REACTION.tsv", "REACTION.json")
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+class _SnapshotWriter:
+    """Store one cycle at a time. The containing run publishes all artifacts together."""
+
+    def __init__(self, staged: Path, endpoints: dict[str, Path], metadata: dict[str, Any]) -> None:
+        self.staged = staged
+        (staged / "REACTION_SNAPSHOTS").mkdir()
+        self.metadata = metadata
+        self.inputs: dict[str, dict[str, str]] = {}
+        for name, path in endpoints.items():
+            self.inputs[name] = {"fcidump": str(path.resolve()), "sha256": _sha256(path)}
+        self.pending: dict[str, dict[str, Any]] = {}
+        self.paths: list[str] = []
+
+    def __call__(self, cycle: int, name: str, basis: torch.Tensor, normalized: torch.Tensor, energy_Eh: float) -> None:
+        if cycle != len(self.paths) + 1 or name in self.pending:
+            raise RuntimeError("Unexpected endpoint or cycle order in the reaction snapshot.")
+        self.pending[name] = {
+            **self.inputs[name],
+            "basis": basis.detach().cpu(),
+            "amplitudes": normalized.detach().cpu(),
+            "energy_Eh": energy_Eh,
+        }
+        if self.pending.keys() == self.inputs.keys():
+            path = f"REACTION_SNAPSHOTS/cycle_{cycle:06d}.pth"
+            torch.save({**self.metadata, "cycle": cycle, "endpoints": self.pending}, self.staged / path)
+            self.paths.append(path)
+            self.pending.clear()
 
 
 def _require_fresh(folder: Path) -> None:
@@ -95,6 +132,9 @@ class ReactionConfig:
     refinement_count: int
     reference_checkpoint: Path | None = None
     save_networks: bool = False
+    support_mode: str = "union"
+    support_cap: int = 0
+    save_snapshots: bool = False
 
     def main(self, context: RuntimeContext, runtime_config: DictConfig, checkpoint_data: dict[str, Any]) -> None:
         folder = context.folder()
@@ -124,6 +164,8 @@ class ReactionConfig:
             cycles=cycles,
             amplitude_batch_size=self.amplitude_batch_size,
             refinement_count=self.refinement_count,
+            support_mode=self.support_mode,
+            support_cap=self.support_cap,
         )
         models = {}
         for name, path in self.endpoints.items():
@@ -144,14 +186,6 @@ class ReactionConfig:
                 del state
             else:
                 networks[name] = context.create_network(runtime_config.network, model)
-        history = run_reaction_vmc(
-            models,
-            networks,
-            lambda net: context.create_optimizer(runtime_config.optimizer, net.parameters()),
-            self.contrasts,
-            settings,
-            self.reference,
-        )
         dimension = math.comb(n, (electrons + ms2) // 2) * math.comb(n, (electrons - ms2) // 2)
         # Numeric names keep arbitrary endpoint labels out of filesystem paths.
         checkpoints = (
@@ -159,21 +193,82 @@ class ReactionConfig:
             if self.save_networks
             else {}
         )
-        payload = {
+        devices = [torch.device("cuda", i) for i in context.gpu_devices] or [context.device]
+        payload: dict[str, Any] = {
             "version": __version__,
             "units": "Eh",
             "reference": self.reference,
             "reference_checkpoint": str(self.reference_checkpoint) if self.reference_checkpoint else None,
+            "reference_checkpoint_sha256": (
+                _sha256(self.reference_checkpoint) if self.save_snapshots and self.reference_checkpoint else None
+            ),
             "network_checkpoints": checkpoints,
             "contrasts": self.contrasts,
             "endpoints": {k: str(v) for k, v in self.endpoints.items()},
             "orbital_convention": self.orbital_convention,
             "sector": {"norb": n, "nelec": electrons, "ms2": ms2, "dimension": dimension},
             "settings": asdict(settings),
+            "network": OmegaConf.to_container(runtime_config.network, resolve=True),
+            "optimizer": OmegaConf.to_container(runtime_config.optimizer, resolve=True),
+            "runtime": {
+                "python": platform.python_version(),
+                "torch": str(torch.__version__),
+                "precision": str(context.dtype),
+                "torch_threads": torch.get_num_threads(),
+                "devices": [str(device) for device in devices],
+                "gpu_names": [torch.cuda.get_device_name(device) for device in devices if device.type == "cuda"],
+            },
             "seed": context.random_seed,
-            "cycles": [asdict(c) for c in history],
         }
         with _staged_results(folder) as staged:
+            writer = (
+                _SnapshotWriter(
+                    staged,
+                    self.endpoints,
+                    {
+                        "format": "haar-q-reaction-snapshot-v1",
+                        **{
+                            key: payload[key]
+                            for key in (
+                                "version",
+                                "sector",
+                                "seed",
+                                "contrasts",
+                                "orbital_convention",
+                                "reference",
+                                "reference_checkpoint_sha256",
+                                "settings",
+                                "network",
+                                "optimizer",
+                                "runtime",
+                            )
+                        },
+                    },
+                )
+                if self.save_snapshots
+                else None
+            )
+            for device in devices:
+                if device.type == "cuda":
+                    torch.cuda.synchronize(device)
+            start = time.perf_counter()
+            history = run_reaction_vmc(
+                models,
+                networks,
+                lambda net: context.create_optimizer(runtime_config.optimizer, net.parameters()),
+                self.contrasts,
+                settings,
+                self.reference,
+                observer=writer,
+            )
+            for device in devices:
+                if device.type == "cuda":
+                    torch.cuda.synchronize(device)
+            payload["training_wall_seconds"] = time.perf_counter() - start
+            payload["snapshots"] = writer.paths if writer else []
+            if writer and (writer.pending or len(writer.paths) != cycles):
+                raise RuntimeError("Incomplete reaction snapshots.")
+            payload["cycles"] = [asdict(c) for c in history]
             if checkpoints:
                 (staged / "REACTION_NETWORKS").mkdir()
                 for name, relpath in checkpoints.items():

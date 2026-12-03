@@ -164,3 +164,155 @@ HCN→HNC 采用六电子五轨道 σ 活性空间。构造积分时保持原子
 上方命令复现实算和消融。表格保留全部随机种子与失利的结果；截断支持集时，
 外部残差筛选使本例第三轮的能差绝对误差从 0.960 mEh 增至 1.909 mEh。应同时
 检查单端能量、同一模型参考值、正反向差值以及不同随机初态的一致性。
+
+## Full-valence HCN/HNC and the four-arm comparison
+
+[hcn-hnc-valence.yaml](hcn-hnc-valence.yaml) uses the same fixed nuclei as the
+six-electron example. Only the two lowest σ orbitals (C and N 1s) remain frozen.
+Ten electrons occupy nine STO-3G valence orbitals with 15,876 determinants at
+zero spin projection. After independent RHF calculations, occupied and virtual
+active orbitals are separately aligned to HCN by the cross-geometry overlap.
+The virtual block's smallest singular value is 0.05533. Interpret transfer
+in light of this weak correspondence. Nuclear repulsion and both core
+contributions enter each scalar offset once.
+
+| Endpoint | Scalar (Eh) | FCI total (Eh) | FCI ⟨S²⟩ |
+| --- | ---: | ---: | ---: |
+| HCN | −63.856863557220 | −91.840264550648 | 0.000000 |
+| HNC | −63.523145268364 | −91.789000685509 | 0.000000 |
+
+The model FCI isomerization energy is 0.051263865139 Eh (32.16856 kcal/mol).
+The σ-only CAS(6e,5o) yields 18.9008 kcal/mol. The change of active space
+therefore matters even with an exact active-space solver. The FCI values above
+were obtained after reloading the distributed FCIDUMPs and agreed within
+1 × 10⁻⁹ Eh with independently computed CASCI in the canonical RHF orbitals.
+
+```powershell
+python examples/reactions/prepare.py --valence-only --output regenerated-valence
+python -m haar_q -i examples/reactions/hcn-hnc-valence.yaml
+python examples/reactions/paired_study.py --profile smoke --output outputs/hcn-smoke
+python examples/reactions/paired_study.py --profile study --dry-run --output outputs/hcn-study
+python examples/reactions/paired_study.py --profile study --seeds 2333 --caps 128 --output outputs/hcn-pilot
+```
+
+| Arm | Support fitted at each geometry | Target initialization |
+| --- | --- | --- |
+| A | Independently selected | Independent |
+| B | Independently selected | Copy reference |
+| C | Union of proposals | Independent |
+| D | Union of proposals | Copy reference |
+
+All arms receive the reference warmup. The per-endpoint cap, proposal size,
+optimizer settings and paired seed are held fixed. Each HCN endpoint draws
+as many unique seeds as its cap and requests up to twice that many proposals.
+The runner checks that every fitted support actually attains the cap. Underfilled
+runs retain their numerical results and are flagged in the CSV. Sampling and selection
+can still take different amounts of work across arms. The smoke profile runs a single
+cycle of two updates with cap 16. The study profile runs three cycles of
+200 updates, ten seeds and caps 128, 512 and 2,048 (120 paired-endpoint jobs).
+It uses zero residual refinement in all arms. Remove `--dry-run` from the
+fourth command to launch the complete matrix. Use a fresh output directory.
+
+`plan.json` records the planned caps, arms, reference energies and seeds.
+`contrasts.csv` preserves failed runs as well as the signed final differences
+and FCI errors. Each job has its exact invocation in a sibling log and its
+per-cycle data in `REACTION.json`. Elapsed time includes Python startup, I/O,
+training and snapshots. Use separate, dedicated hardware time measurements
+for efficiency comparisons. Offline reference costs should be reported separately.
+
+For a study with all four arms, summarize paired effects within each cap and
+chemical contrast. The analysis matches complete seeds from the sibling
+`plan.json`, lists missing, failed or underfilled arms by seed, and computes
+the transfer and union effects averaged over the other factor. The interaction
+is D − C − B + A. Both signed and absolute errors enter the analysis. A
+negative effect on absolute error indicates improvement. The 95% percentile
+interval resamples whole seed blocks with a fixed RNG seed. It measures
+variation across initializations for this reaction and cap. One matched seed
+gives a point estimate only.
+
+```powershell
+python examples/reactions/paired_effects.py outputs/hcn-pilot/contrasts.csv --output outputs/hcn-pilot/effects.json
+```
+
+With cap 128 and seed 2333, all four arms retained exactly 128 rows at both
+endpoints in each of the three cycles. The table gives the final difference
+and its signed errors in **mEh**, where the full-valence FCI difference is
+51.263865 mEh. Offline support-restricted Ritz and full-sector FCI solutions
+split the total difference error into network fitting and support truncation.
+
+| Arm | Network HNC − HCN | Fitting contribution | Truncation contribution | Total error |
+| --- | ---: | ---: | ---: | ---: |
+| A | 58.108443 | +12.457006 | −5.612429 | +6.844578 |
+| B | 47.099774 | −0.062321 | −4.101770 | −4.164091 |
+| C | 2.134198 | −37.976284 | −11.153383 | −49.129667 |
+| D | 57.518799 | +24.325036 | −18.070102 | +6.254934 |
+
+For seed 2333 in arm D, network and truncation errors have opposite signs.
+Their partial cancellation explains the smaller error in the final difference.
+
+### HCN → HNC across ten paired seeds
+
+The [40-run table](hcn128-contrasts.csv) and its [calculation plan](hcn128-plan.json)
+cover seeds 2333–2342 at cap 128. Each endpoint reached exactly 128 determinants
+in all three cycles of all 40 runs. The larger caps of 512 and 2,048 remain to
+be tested. Recompute the statistics from a clean checkout with this command.
+
+```powershell
+python examples/reactions/paired_effects.py examples/reactions/hcn128-contrasts.csv --plan examples/reactions/hcn128-plan.json
+```
+
+| Arm | Mean absolute reaction-energy error (kcal/mol) | Seeds within 1 kcal/mol of FCI |
+| --- | ---: | ---: |
+| A | 58.98 | 0/10 |
+| B | 53.45 | 1/10 |
+| C | 20.01 | 0/10 |
+| D | 25.05 | 0/10 |
+
+Each entry below gives the mean paired effect in mEh with its 95% seed-bootstrap
+interval (10,000 draws, RNG seed 20261203). All ten four-arm blocks are complete.
+
+| Effect | Signed reaction-energy error (mEh) | Absolute reaction-energy error (mEh) |
+| --- | ---: | ---: |
+| Transfer | −1.97 [−52.94, 47.38] | −0.39 [−49.51, 53.11] |
+| Union | −19.45 [−92.27, 69.15] | −53.69 [−126.82, 8.93] |
+| Interaction | −9.63 [−120.09, 95.46] | +16.85 [−86.61, 121.76] |
+
+Union selection had a lower observed mean absolute error. Its interval spans
+both improvement and deterioration, as do the transfer and interaction intervals.
+Only arm B reached the 1 kcal/mol threshold, for one seed. This threshold checks
+the energy difference alone. Elapsed times in the CSV include startup and I/O,
+and some jobs ran concurrently on this host.
+
+### Reproduce the H₃ wrong-root control
+
+```powershell
+python examples/reactions/paired_study.py --case h3-exchange --profile study --seeds 2335 --arms D --output outputs/h3-wrong-root
+$run = 'outputs/h3-wrong-root/h3-exchange-2335-n9-D'
+$job = Get-Content "$run/REACTION.json" -Raw | ConvertFrom-Json
+$file = "$run/" + $job.snapshots[-1]
+python -m haar_q.algorithms.reaction_diagnostics $file --output "$run/last-scores.json"
+```
+
+The nine determinants span the entire spin-projection sector. Transfer on/off
+here isolates initialization. Use the matched model's FCI spin and overlap
+diagnostics for each of R, S and P to distinguish a wrong root from ordinary
+optimization error. The two low excited product roots near −0.99738 and
+−0.99735 Eh include different total spins. The sign and size of a single
+barrier cannot identify the root. Omit `--seeds` and `--arms` for the
+20-seed study with both C and D.
+
+The [40-run table](h3-transfer-roots.csv) contains every final-cycle endpoint
+energy (Eh), spin and ground-manifold weight and every signed contrast error
+(Eh) from the two arms. Regenerate the runs with `--profile study`, and apply
+the scorer to the final snapshot of each seed. The
+[protocol](../../docs/reaction-protocol.md) gives thresholds and joint counts.
+
+At seed 2335, the scored product snapshot gave a ground-state weight of
+0.000002406 and ⟨S²⟩ = 1.71884. Its overlaps squared with the first two
+excited product roots were 0.677032 and 0.322946. R and S retained ground-state
+weights 0.999997 and 0.99999998. The +0.606494 Eh exchange-energy error
+therefore comes from the fitted wavefunction on the complete sector.
+
+完整价层与原 σ 模型对应不同哈密顿量。四组比较应在同一对积分、相同预算和同一组随机种子上进行。
+A/B 独立选取组态，C/D 使用组态并集；B/D 从已预热的参考网络复制权重。
+比较每端误差、错根与失败率、反应能差和实际代价。不同种子及同一反应的正反势垒不可计作独立分子。
