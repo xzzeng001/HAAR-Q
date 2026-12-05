@@ -21,6 +21,7 @@ from ..utility.spin_order import spin_order_sign
 _DENSE_LIMIT = 256
 _ROOT_COUNT = 6
 _DEGENERACY_EH = 1e-7
+_RITZ_TOLERANCE_EH = 1e-8
 
 
 def _decode(
@@ -61,7 +62,18 @@ def _lowest(apply: Callable[[np.ndarray], np.ndarray], dim: int, nroots: int) ->
     if nroots > 1:
         # A single Krylov seed spans just one direction in an exactly degenerate eigenspace.
         # Start a full-rank block so an isolated low-energy multiplet can be resolved.
-        values, vectors = lobpcg(operator, rng.standard_normal((dim, nroots)), largest=False, tol=1e-10, maxiter=500)
+        vectors = rng.standard_normal((dim, nroots))
+        for _ in range(2):
+            values, vectors = lobpcg(operator, vectors, largest=False, tol=1e-10, maxiter=500)
+            if all(
+                np.linalg.norm(apply(vector) - value * vector) <= _RITZ_TOLERANCE_EH
+                for value, vector in zip(values, vectors.T, strict=True)
+            ):
+                break
+            # Restart the block recurrence from the returned Ritz vectors when
+            # a clustered root stalls. Keep the same residual acceptance threshold.
+        else:
+            raise ValueError("FCI eigensolver residual exceeds 1e-8 Eh after block continuation.")
     else:
         values, vectors = eigsh(operator, k=nroots, which="SA", tol=1e-12, v0=rng.standard_normal(dim))
     order = np.argsort(values)
@@ -140,13 +152,13 @@ def score_endpoint(
 
             selected_levels, selected_roots = _lowest(project, len(addr), 1)
             ritz = selected_levels[0]
-            if np.linalg.norm(project(selected_roots[:, 0]) - ritz * selected_roots[:, 0]) > 1e-8:
+            if not np.linalg.norm(project(selected_roots[:, 0]) - ritz * selected_roots[:, 0]) <= _RITZ_TOLERANCE_EH:
                 raise ValueError("Selected-space eigensolver residual exceeds 1e-8 Eh.")
     ground = levels <= levels[0] + _DEGENERACY_EH
     if ground.all() and len(levels) < dim:
         raise ValueError("Computed root window does not resolve the ground-manifold boundary.")
     for energy, vector in zip(levels[:_ROOT_COUNT], roots[:, :_ROOT_COUNT].T, strict=True):
-        if np.linalg.norm(apply(vector) - energy * vector) > 1e-8:
+        if not np.linalg.norm(apply(vector) - energy * vector) <= _RITZ_TOLERANCE_EH:
             raise ValueError("FCI eigensolver residual exceeds 1e-8 Eh.")
     weights = np.abs(roots.T @ psi) ** 2
     # PySCF's S² operator is real. Contract the real and imaginary parts separately.

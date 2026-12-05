@@ -1,5 +1,8 @@
 # Testing balance in reaction electronic energies
 
+The [follow-up experiments](reaction-innovation.md) evaluate state diagnostics
+and examine the distinction between endpoint lowering and accuracy in a barrier.
+
 HAAR-Q v0.10.0 provides a factorial comparison and an offline error analysis
 for matched molecular FCIDUMPs. The proposed observable is a signed contrast of
 fixed-geometry electronic state energies including each Hamiltonian's scalar
@@ -222,13 +225,15 @@ HAAR-SCI 和按相当 PT2 精度收敛的经典 SCI 作外部对照，分别列�
 对组态空间截断的波函数，离线 Ritz 和 FCI 默认在固定自旋投影扇区内取最低根。
 涉及指定总自旋时另检自旋和目标态投影，近简并根优先比较子空间权重。
 
-下一批计算先沿用全价层 HCN/HNC 的十个配对种子，把每端行列式上限从 128 增到
+v0.10.0 制定的扩展方案沿用全价层 HCN/HNC 的十个配对种子，把每端行列式上限从 128 增到
 512、2,048。各端各轮记录实际规模；每个上限分别估计共享选基、参数迁移及其交互的
 有符号误差和绝对误差效应。对同一批快照做离线分解，检验扩大空间能否降低截断误差，
 以及拟合误差是否同时增长。将三次重启的总预算与一次长训练配平，再评价自旋筛查
 的收益。若经典 SCI/PT2 在同一积分上仍更准、更快，正文应同时报告这一结果。
 
-锁定设置后再跑环丁二烯与 OH 抽氢等留出反应。按反应报告每个种子的原始能差、
+v0.11.0 的[预算实验](../examples/reactions/scale-study.md)和[等成本重启实验](../examples/reactions/restart_cost.md)
+记录了这些对照的结果。[环丁二烯留出小试](../examples/reactions/cbd.md)已覆盖基态特征变化；
+OH 抽氢及独立反应集上的训练策略检验仍待开展。按反应报告每个种子的原始能差、
 绝对误差、错根率、首次达标时间和未达标次数。正反向势垒与净反应能满足线性恒等式，
 不能当成三个独立样本。组内可预设十次有九次同时满足态身份与 1 kcal/mol 门槛，
 该门槛属于研究设计。不同轨道、基组或碎片分离约定下的文献值用于评价化学模型，

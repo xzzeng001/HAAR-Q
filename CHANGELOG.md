@@ -1,5 +1,17 @@
 # HAAR-Q changelog
 
+## 0.11.0
+
+0.10.0 → 0.11.0 (MINOR). New variational probes measure recoverable
+endpoint energy in internal, external and transferred wavefunction
+directions. Matched restart and phase controls quantify the additional
+information supplied by the transferred state. Research examples include
+HCN/HNC determinant budgets up to 2,048, actual neural checkpoint
+interventions, H₃ restart comparisons and a cyclobutadiene π-space pilot.
+The offline multi-root scorer retries a stalled block eigensolve once and
+keeps its original residual acceptance tolerance.
+[Results, prior art and limitations](docs/reaction-innovation.md)
+
 ## 0.10.0
 
 0.9.0 → 0.10.0 (MINOR). Reaction VMC gains independent endpoint selection,

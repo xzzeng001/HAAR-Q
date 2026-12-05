@@ -2,8 +2,8 @@ include AGENTS.md CHANGELOG.md CONTRIBUTING.md input.yaml
 recursive-include haar_q/conf *.yaml
 recursive-include docs *.md
 include docs/reaction-vmc-report.pdf
-include examples/reactions/controls.csv examples/reactions/h3-transfer-roots.csv examples/reactions/hcn128-contrasts.csv
-include examples/reactions/hcn128-plan.json
+include docs/reaction-endpoint-changes.png
+include examples/reactions/*.csv examples/reactions/*.json examples/reactions/*.md
 recursive-include examples *.py *.yaml *.xyz *.FCIDUMP *.FCIDUMP.gz *.wavefunction README.md LICENSE*.txt
 recursive-include tests *.py
 recursive-include benchmarks *.py

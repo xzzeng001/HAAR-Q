@@ -254,8 +254,8 @@ Their partial cancellation explains the smaller error in the final difference.
 
 The [40-run table](hcn128-contrasts.csv) and its [calculation plan](hcn128-plan.json)
 cover seeds 2333–2342 at cap 128. Each endpoint reached exactly 128 determinants
-in all three cycles of all 40 runs. The larger caps of 512 and 2,048 remain to
-be tested. Recompute the statistics from a clean checkout with this command.
+in all three cycles of all 40 runs. See the [budget study](scale-study.md)
+for caps 512 and 2,048. Recompute the cap-128 statistics with this command.
 
 ```powershell
 python examples/reactions/paired_effects.py examples/reactions/hcn128-contrasts.csv --plan examples/reactions/hcn128-plan.json
@@ -316,3 +316,14 @@ therefore comes from the fitted wavefunction on the complete sector.
 完整价层与原 σ 模型对应不同哈密顿量。四组比较应在同一对积分、相同预算和同一组随机种子上进行。
 A/B 独立选取组态，C/D 使用组态并集；B/D 从已预热的参考网络复制权重。
 比较每端误差、错根与失败率、反应能差和实际代价。不同种子及同一反应的正反势垒不可计作独立分子。
+
+## Follow-up research data
+
+The [variational probe study](../../docs/reaction-innovation.md),
+[H₃ equal-budget restart experiment](restart_cost.md) and
+[HCN/HNC support-size study](scale-study.md) include the protocols,
+matched controls and reproduction commands.
+
+The [HCN/HNC neural-training branches](probe_intervention.md) test actual
+actions from identical checkpoints, and the [cyclobutadiene pilot](cbd.md)
+tests the diagnostic on a distinct electronic rearrangement.

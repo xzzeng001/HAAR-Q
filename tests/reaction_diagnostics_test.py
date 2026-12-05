@@ -98,3 +98,25 @@ def test_matrix_free_block_resolves_exact_degeneracy() -> None:
     energies, vectors = scoring._lowest(lambda x: x * diagonal, 60, 6)
     np.testing.assert_allclose(energies[:4], -1.0, atol=1e-9)
     np.testing.assert_allclose(vectors[:4, :4] @ vectors[:4, :4].T, np.eye(4), atol=1e-8)
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+def test_block_continuation_retains_residual_threshold(monkeypatch: pytest.MonkeyPatch, recovers: bool) -> None:
+    diagonal = np.arange(12, dtype=float)
+    real_roots = np.eye(12, 2)
+    poor_roots = np.roll(real_roots, 1, axis=0)
+    initial = []
+
+    def solver(operator: object, vectors: np.ndarray, **kwargs: object) -> tuple[np.ndarray, np.ndarray]:
+        initial.append(vectors.copy())
+        return diagonal[:2], real_roots if len(initial) == 2 and recovers else poor_roots
+
+    monkeypatch.setattr(scoring, "lobpcg", solver)
+    if recovers:
+        _, roots = scoring._lowest(lambda v: diagonal * v, 12, 2)
+        np.testing.assert_array_equal(roots, real_roots)
+    else:
+        with pytest.raises(ValueError, match="after block continuation"):
+            scoring._lowest(lambda v: diagonal * v, 12, 2)
+    assert len(initial) == 2
+    np.testing.assert_array_equal(initial[1], poor_roots)

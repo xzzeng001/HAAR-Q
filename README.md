@@ -53,6 +53,10 @@ total energies for comparison with HAAR-Q's selected-space Ritz energy.
 
 ### Electronic reaction energies
 
+For the limits of energy-difference estimates from nonstationary neural
+states, the measured internal/external/peer variational probes, and their
+matched controls, see the [research note](docs/reaction-innovation.md).
+
 For paired versus independent selection, capped determinant budgets, spin-filtered
 restarts, a classical selected-CI/PT2 baseline and offline decomposition against
 Ritz and FCI references, see the

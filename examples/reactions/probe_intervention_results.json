@@ -1,0 +1,550 @@
+{
+  "format": "haar-q-probe-intervention-v1",
+  "FCI_contrast_Eh": 0.05126386513900627,
+  "runs": [
+    {
+      "seed": 2460,
+      "parent_software_version": "0.10.0",
+      "endpoints": {
+        "HCN": {
+          "parent_Eh": -91.26203650671951,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.059431427606321266,
+              "usable": true,
+              "energy_gain_Eh": 0.0015235801829067185,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5586565385570675,
+              "usable": true,
+              "energy_gain_Eh": 0.1425819004195812,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.03232994062481035,
+              "usable": true,
+              "energy_gain_Eh": 0.000267989212848636,
+              "extra_matvecs": 1,
+              "peer": "HNC"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -91.2620365067196,
+              "final_Eh": -91.26362809396701,
+              "train_seconds": 1.2084988120000162
+            },
+            "expand": {
+              "initial_Eh": -91.26170067145374,
+              "final_Eh": -91.41072529784515,
+              "train_seconds": 0.22171103899995614
+            },
+            "challenge_root": {
+              "initial_Eh": -91.26146436876829,
+              "final_Eh": -91.26362902473875,
+              "train_seconds": 0.2283695890000672
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.06185249999998632,
+          "selection_seconds": 0.0005567979999341333,
+          "retained_matrix_seconds": 0.16631391700002496,
+          "changed_matrix_seconds": 0.1520865509999112,
+          "added_addresses": [
+            6,
+            1388,
+            1392,
+            2
+          ],
+          "removed_addresses": [
+            509,
+            1643,
+            10329,
+            10841
+          ]
+        },
+        "HNC": {
+          "parent_Eh": -91.20814711992661,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.06961064742196338,
+              "usable": true,
+              "energy_gain_Eh": 0.003010329186445519,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5573903999596069,
+              "usable": true,
+              "energy_gain_Eh": 0.12869033740147515,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.03232994062481035,
+              "usable": true,
+              "energy_gain_Eh": 0.00022313450575693242,
+              "extra_matvecs": 1,
+              "peer": "HCN"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -91.20814711992662,
+              "final_Eh": -91.21231195654283,
+              "train_seconds": 0.1644498759999351
+            },
+            "expand": {
+              "initial_Eh": -91.19937001169993,
+              "final_Eh": -91.35706499023635,
+              "train_seconds": 0.2131291709999914
+            },
+            "challenge_root": {
+              "initial_Eh": -91.20529231244831,
+              "final_Eh": -91.21218230530658,
+              "train_seconds": 0.20580193800014968
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.05538572699992983,
+          "selection_seconds": 0.0005781830000159971,
+          "retained_matrix_seconds": 0.15218175800009703,
+          "changed_matrix_seconds": 0.13952938299985362,
+          "added_addresses": [
+            4685,
+            6,
+            1388,
+            762
+          ],
+          "removed_addresses": [
+            372,
+            10329,
+            12977,
+            14863
+          ]
+        }
+      },
+      "contrasts_Eh": {
+        "refit": 0.0513161374241804,
+        "expand": 0.053660307608794255,
+        "challenge_root": 0.051446719432163945,
+        "recommended": 0.053660307608794255,
+        "parent": 0.05388938679290334,
+        "hindsight_best": 0.0513161374241804
+      }
+    },
+    {
+      "seed": 2461,
+      "parent_software_version": "0.10.0",
+      "endpoints": {
+        "HCN": {
+          "parent_Eh": -90.25061234246593,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.011027616939048076,
+              "usable": true,
+              "energy_gain_Eh": 2.2378263188752257e-05,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.41476388896855904,
+              "usable": true,
+              "energy_gain_Eh": 0.10629123779997986,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.9997178263885289,
+              "usable": true,
+              "energy_gain_Eh": 6.318513238680452e-07,
+              "extra_matvecs": 1,
+              "peer": "HNC"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -90.25061234246598,
+              "final_Eh": -90.25063603912969,
+              "train_seconds": 0.2011950789999446
+            },
+            "expand": {
+              "initial_Eh": -90.23978609087538,
+              "final_Eh": -90.42289847234755,
+              "train_seconds": 0.1878396800000246
+            },
+            "challenge_root": {
+              "initial_Eh": -90.16716075077268,
+              "final_Eh": -90.25063593496962,
+              "train_seconds": 0.20890586199993777
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.061831365999978516,
+          "selection_seconds": 0.0006140469999991183,
+          "retained_matrix_seconds": 0.1933947329998773,
+          "changed_matrix_seconds": 0.17907768700001725,
+          "added_addresses": [
+            1641,
+            517,
+            1723,
+            8823
+          ],
+          "removed_addresses": [
+            4491,
+            8866,
+            8942,
+            9953
+          ]
+        },
+        "HNC": {
+          "parent_Eh": -90.47753818843496,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.07210165000959369,
+              "usable": true,
+              "energy_gain_Eh": 0.0020860644904856737,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5773714723366277,
+              "usable": true,
+              "energy_gain_Eh": 0.16929048679080216,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.9997178263885287,
+              "usable": true,
+              "energy_gain_Eh": 0.00016990799160709387,
+              "extra_matvecs": 1,
+              "peer": "HCN"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -90.47753818843505,
+              "final_Eh": -90.47962662627428,
+              "train_seconds": 0.20850938200010205
+            },
+            "expand": {
+              "initial_Eh": -90.51586945206746,
+              "final_Eh": -90.64418479605368,
+              "train_seconds": 0.1945553599998675
+            },
+            "challenge_root": {
+              "initial_Eh": -90.1227488084958,
+              "final_Eh": -90.47833497173636,
+              "train_seconds": 0.186665886000128
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.06345543599991288,
+          "selection_seconds": 0.00035852100018018973,
+          "retained_matrix_seconds": 0.17231473399988317,
+          "changed_matrix_seconds": 0.16029496900000595,
+          "added_addresses": [
+            389,
+            641,
+            1649,
+            1640
+          ],
+          "removed_addresses": [
+            9953,
+            10705,
+            11087,
+            11213
+          ]
+        }
+      },
+      "contrasts_Eh": {
+        "refit": -0.22899058714459386,
+        "expand": -0.22128632370612422,
+        "challenge_root": -0.22769903676673664,
+        "recommended": -0.22128632370612422,
+        "parent": -0.22692584596903487,
+        "hindsight_best": -0.05543649938880435
+      }
+    },
+    {
+      "seed": 2462,
+      "parent_software_version": "0.10.0",
+      "endpoints": {
+        "HCN": {
+          "parent_Eh": -91.67516314759722,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.06538246012310524,
+              "usable": true,
+              "energy_gain_Eh": 0.0023016233701592783,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5645216345116946,
+              "usable": true,
+              "energy_gain_Eh": 0.13163918598625296,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.006605249135362116,
+              "usable": true,
+              "energy_gain_Eh": 9.084148307149515e-06,
+              "extra_matvecs": 1,
+              "peer": "HNC"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -91.67516314759715,
+              "final_Eh": -91.6751866213697,
+              "train_seconds": 0.21089508000000023
+            },
+            "expand": {
+              "initial_Eh": -91.67425415696243,
+              "final_Eh": -91.675186871119,
+              "train_seconds": 0.2667950340000971
+            },
+            "challenge_root": {
+              "initial_Eh": -91.67493052817868,
+              "final_Eh": -91.67518661209624,
+              "train_seconds": 0.23313842599986856
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.06298650300004738,
+          "selection_seconds": 0.0006018349999976635,
+          "retained_matrix_seconds": 0.18021713799998906,
+          "changed_matrix_seconds": 0.19664724299991576,
+          "added_addresses": [
+            254,
+            762,
+            758,
+            258
+          ],
+          "removed_addresses": [
+            7310,
+            8064,
+            8069,
+            8074
+          ]
+        },
+        "HNC": {
+          "parent_Eh": -91.64388191102677,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.04679136681533455,
+              "usable": true,
+              "energy_gain_Eh": 0.0005761517765897409,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5300045413858928,
+              "usable": true,
+              "energy_gain_Eh": 0.11325187739321524,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.0066052491353621135,
+              "usable": true,
+              "energy_gain_Eh": 0.00019595203298280214,
+              "extra_matvecs": 1,
+              "peer": "HCN"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -91.64388191102682,
+              "final_Eh": -91.64409769774045,
+              "train_seconds": 0.22130917900017266
+            },
+            "expand": {
+              "initial_Eh": -91.63980843689558,
+              "final_Eh": -91.64409793205695,
+              "train_seconds": 0.19978802800005724
+            },
+            "challenge_root": {
+              "initial_Eh": -91.64407355335764,
+              "final_Eh": -91.64409770633299,
+              "train_seconds": 0.2001294390001931
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.04801046700004008,
+          "selection_seconds": 0.00047977600002013787,
+          "retained_matrix_seconds": 0.19997088800005258,
+          "changed_matrix_seconds": 0.16172793500004445,
+          "added_addresses": [
+            2921,
+            254,
+            762,
+            758
+          ],
+          "removed_addresses": [
+            1769,
+            4787,
+            14220,
+            14346
+          ]
+        }
+      },
+      "contrasts_Eh": {
+        "refit": 0.031088923629255305,
+        "expand": 0.031088939062044574,
+        "challenge_root": 0.03108890576325507,
+        "recommended": 0.031088939062044574,
+        "parent": 0.03128123657045023,
+        "hindsight_best": 0.031089173378546775
+      }
+    },
+    {
+      "seed": 2463,
+      "parent_software_version": "0.10.0",
+      "endpoints": {
+        "HCN": {
+          "parent_Eh": -91.67524084827554,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.024433009195887742,
+              "usable": true,
+              "energy_gain_Eh": 0.00023969638775792857,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5675493491795746,
+              "usable": true,
+              "energy_gain_Eh": 0.13226037959836007,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.008931466692111919,
+              "usable": true,
+              "energy_gain_Eh": 3.560746423378416e-05,
+              "extra_matvecs": 1,
+              "peer": "HNC"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -91.67524084827554,
+              "final_Eh": -91.67549786294788,
+              "train_seconds": 0.2216587969999182
+            },
+            "expand": {
+              "initial_Eh": -91.67008963079512,
+              "final_Eh": -91.71038630595324,
+              "train_seconds": 0.2596719820000999
+            },
+            "challenge_root": {
+              "initial_Eh": -91.67523308054963,
+              "final_Eh": -91.67549957895787,
+              "train_seconds": 0.2147118010000213
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.05639256299991757,
+          "selection_seconds": 0.0004888630001005367,
+          "retained_matrix_seconds": 0.17377627499990922,
+          "changed_matrix_seconds": 0.16532372400001805,
+          "added_addresses": [
+            762,
+            254,
+            758,
+            258
+          ],
+          "removed_addresses": [
+            564,
+            690,
+            3781,
+            8820
+          ]
+        },
+        "HNC": {
+          "parent_Eh": -91.64419505557444,
+          "action": "expand",
+          "probes": {
+            "in": {
+              "direction_norm": 0.02975493191460916,
+              "usable": true,
+              "energy_gain_Eh": 0.0002402377657195169,
+              "extra_matvecs": 1
+            },
+            "out": {
+              "direction_norm": 0.5299136079270127,
+              "usable": true,
+              "energy_gain_Eh": 0.11326969556729591,
+              "extra_matvecs": 1
+            },
+            "peer": {
+              "direction_norm": 0.008931466692111919,
+              "usable": true,
+              "energy_gain_Eh": 2.0037752655483357e-05,
+              "extra_matvecs": 1,
+              "peer": "HCN"
+            }
+          },
+          "actions": {
+            "refit": {
+              "initial_Eh": -91.6441950555744,
+              "final_Eh": -91.64450817894766,
+              "train_seconds": 0.341409535999901
+            },
+            "expand": {
+              "initial_Eh": -91.63978823297069,
+              "final_Eh": -91.68922678853652,
+              "train_seconds": 0.24059802400006447
+            },
+            "challenge_root": {
+              "initial_Eh": -91.64416208103424,
+              "final_Eh": -91.64450756606199,
+              "train_seconds": 0.2278752090001035
+            }
+          },
+          "full_hv_calls": 1,
+          "probe_matvecs": 3,
+          "projected_setup_matvecs_per_support": 32,
+          "probes_and_input_seconds": 0.05562372700001106,
+          "selection_seconds": 0.0004942409998420771,
+          "retained_matrix_seconds": 0.1748285890000716,
+          "changed_matrix_seconds": 0.18307117499989545,
+          "added_addresses": [
+            2921,
+            254,
+            762,
+            258
+          ],
+          "removed_addresses": [
+            107,
+            108,
+            9827,
+            15757
+          ]
+        }
+      },
+      "contrasts_Eh": {
+        "refit": 0.030989684000218176,
+        "expand": 0.021159517416720064,
+        "challenge_root": 0.030992012895879384,
+        "recommended": 0.021159517416720064,
+        "parent": 0.031045792701092978,
+        "hindsight_best": 0.06587812700557549
+      }
+    }
+  ]
+}
