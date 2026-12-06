@@ -164,6 +164,11 @@ minimal-space transfer test cautions against extrapolating the H₃ recovery
 to a distinct multiconfigurational rearrangement. The reference is for
 the distributed Hamiltonians. [Cyclobutadiene benchmark and geometries](https://doi.org/10.1021/acs.jpca.2c02480)
 
+The [follow-up experiments and mathematical bounds](reaction-gap-bounds.md)
+test direct cross-Hamiltonian estimators using frozen and fresh replicas,
+and measure which ground-state energy changes can be resolved from a
+characterized anchor.
+
 ## What would justify a methods paper?
 
 ### A contrast-level decision to test next

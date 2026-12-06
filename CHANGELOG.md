@@ -1,5 +1,16 @@
 # HAAR-Q changelog
 
+## 0.12.0
+
+0.11.0 → 0.12.0 (MINOR). Two compatible post-processing methods address
+signed reaction energies. Frozen HAAR-VMC replicas supply cross-Hamiltonian
+estimates and equal-action Ritz controls on their packed determinant union.
+An independently characterized anchor supplies conditional bounds for ground
+energy changes through a transported low-energy subspace, spin-resolved pair
+integral bounds and a full residual. Examples record the direct estimates,
+unresolved intervals and independent reference scores for each comparison.
+[Theory, commands and numerical evidence](docs/reaction-gap-bounds.md)
+
 ## 0.11.0
 
 0.10.0 → 0.11.0 (MINOR). New variational probes measure recoverable

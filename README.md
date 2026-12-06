@@ -53,6 +53,10 @@ total energies for comparison with HAAR-Q's selected-space Ritz energy.
 
 ### Electronic reaction energies
 
+For direct gap estimates on saved HAAR-VMC replicas, error intervals
+transferred from a characterized reference geometry, and fixed-cost controls
+on molecular examples, see the [theory, usage and results](docs/reaction-gap-bounds.md).
+
 For the limits of energy-difference estimates from nonstationary neural
 states, the measured internal/external/peer variational probes, and their
 matched controls, see the [research note](docs/reaction-innovation.md).

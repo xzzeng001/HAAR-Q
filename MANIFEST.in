@@ -3,6 +3,7 @@ recursive-include haar_q/conf *.yaml
 recursive-include docs *.md
 include docs/reaction-vmc-report.pdf
 include docs/reaction-endpoint-changes.png
+include docs/reaction-gap-width.png
 include examples/reactions/*.csv examples/reactions/*.json examples/reactions/*.md
 recursive-include examples *.py *.yaml *.xyz *.FCIDUMP *.FCIDUMP.gz *.wavefunction README.md LICENSE*.txt
 recursive-include tests *.py
