@@ -1,0 +1,45 @@
+# Smoke test for the reduced [8Fe-7S] P-cluster CAS(114e,73o). Increase budgets only after checking convergence.
+defaults:
+  - method: vmc
+  - system: fcidump
+  - ansatz: spin_backflow
+  - optim: adam
+  - _self_
+common:
+  device: cpu
+  gpu_devices: []
+  hamiltonian_term_batch_size: 1000000
+  dtype: float64
+  max_relative_step: 1
+  random_seed: 2333
+  checkpoint_interval: 1
+  parent_path: null
+files:
+  fcidump: models/FCIDUMP
+  ref_energy: null
+symmetry: u1u1
+sampling_control:
+  seed_count: 4
+  target_basis_size: 8
+  unique_seeds: true
+training:
+  optimizer_steps: 2
+  learning_rate: 0.001
+options:
+  system:
+    fcidump:
+      cache_layout: mapped
+  method:
+    vmc:
+      spin_diagnostic_twice_s: 0
+  ansatz:
+    spin_backflow:
+      twice_spin: 0
+      hidden: 16
+      representation: auto
+      # P^N LMO orbital order from the published FCIDUMP_pN.zip. Regenerate for any other orbital ordering.
+      reference_occupation: "2220220222222222002222202022202022222222220020220222222222222020022202222"
+hydra:
+  searchpath: [pkg://haar_q.conf]
+  run:
+    dir: outputs/pcluster/spin-backflow/${now:%Y-%m-%d_%H-%M-%S-%f}

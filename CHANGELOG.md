@@ -1,5 +1,15 @@
 # HAAR-Q changelog
 
+## 0.13.0
+
+0.12.0 → 0.13.0 (MINOR). Molecular guided VMC and reaction VMC gain a
+spatial backflow ansatz with explicit total-spin projection, electron/hole
+evaluation and spin-complete determinant selection. Optional post-update
+spin diagnostics, signed-overlap pretraining and localized paired trial
+initialization support reproducible comparisons. The release includes a
+three-seed H₄ ablation and a smoke calculation on the Pᴺ Hamiltonian.
+[Theory and measurements](examples/spin_backflow/README.md)
+
 ## 0.12.0
 
 0.11.0 → 0.12.0 (MINOR). Two compatible post-processing methods address

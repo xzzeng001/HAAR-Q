@@ -3,7 +3,7 @@
 defaults:
   - method: vmc        # vmc, reaction, haar, excited, forces, guide, pretrain, pert, chop_imag, orbit, haar_with_orbit
   - system: fcidump    # fcidump, geometry (PySCF), hubbard, ising, openfermion, optimized_basis
-  - ansatz: mlp        # mlp, transformers, mps (lattice models only)
+  - ansatz: mlp        # mlp, transformers, spin_backflow (molecular guided VMC), mps (lattice models only)
   - optim: adam        # adam, lbfgs
   - _self_             # The settings in this file take precedence over the module defaults.
 
@@ -68,6 +68,7 @@ options:
     reaction:
       support_mode: union            # union or independent. Orthogonal to the transfer switch.
       support_cap: 0                 # Maximum actual support size per endpoint; zero disables capping.
+      spin_complete_support: false   # Keep all fixed-Ms spin assignments per spatial pattern. Automatic for spin_backflow.
       save_snapshots: false          # Export each cycle for offline spin, overlap and error diagnostics.
       transfer: true                 # Initialize every endpoint from the warmed-up reference network.
       warmup_steps: 10               # Projected energy updates at the reference before paired training.
@@ -76,6 +77,8 @@ options:
       save_networks: false           # Save each final endpoint network. REACTION.json lists the checkpoint paths.
     vmc:
       hamiltonian_guided: true       # Expand the basis and minimize its projected energy without Lanczos.
+      spin_complete_support: false   # Keep whole spatial occupation blocks within the determinant budget.
+      spin_diagnostic_twice_s: null  # Integer 2S measures spin after the update and saves the normalized selected state.
       amplitude_batch_size: 0        # 0 uses a full batch. A positive limit bounds VMC activation memory.
     haar:
       krylov_iteration: 1            # Lanczos steps beyond the initial vector in the H2 example.

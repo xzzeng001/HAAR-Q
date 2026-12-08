@@ -32,6 +32,12 @@ def _check_network(name: str, role: str, system: str, method: str, unique: bool)
         return
 
     family, _, sector = name.partition("/")
+    if family == "spin_backflow":
+        if sector != "u1u1" or system not in {"fcidump", "geometry"} or method not in {"vmc", "reaction", "pretrain"}:
+            raise ValueError(
+                "spin_backflow requires molecular FCIDUMP/geometry, symmetry=u1u1 and method=vmc, reaction or pretrain."
+            )
+        return
     sectors = ("0", "u1") if system == "ising" else ("u1u1", "u1")
     if family not in {"mlp", "transformers"} or sector not in sectors:
         raise ValueError(
@@ -46,7 +52,7 @@ def validate_selection(config: DictConfig) -> None:
     method = config.action.name
     params = config.action.params
     if method == "reaction":
-        if system != "fcidump" or config.network.name not in {"mlp/u1u1", "transformers/u1u1"}:
+        if system != "fcidump" or config.network.name not in {"mlp/u1u1", "transformers/u1u1", "spin_backflow/u1u1"}:
             raise ValueError("method=reaction requires system=fcidump and a molecular u1u1 network.")
         if config.common.get("parent_path"):
             raise ValueError("method=reaction starts a paired calculation from the input endpoint files.")
@@ -88,6 +94,17 @@ def validate_selection(config: DictConfig) -> None:
         return
 
     unique = params.get("unique_seeds", params.get("unique", True))
+    if method in {"vmc", "reaction"} and (
+        params.get("spin_complete_support", False) or params.get("spin_diagnostic_twice_s") is not None
+    ):
+        if system not in {"fcidump", "geometry"} or not config.network.name.endswith("/u1u1"):
+            raise ValueError("Spin-complete support and spin diagnostics require a molecular u1u1 network.")
+    if (
+        method == "vmc"
+        and not params.get("hamiltonian_guided", True)
+        and (config.network.name == "spin_backflow/u1u1" or params.get("spin_complete_support", False))
+    ):
+        raise ValueError("Spin-adapted proposals require Hamiltonian-guided VMC.")
     _check_network(config.network.name, "wavefunction", system, method, unique)
     if method == "guide":
         _check_network(config.sampling.name, "guide sampler", system, method, unique)

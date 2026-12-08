@@ -1,0 +1,16 @@
+# @package _global_
+network:
+  name: spin_backflow/${symmetry}
+  params: ${options.ansatz.spin_backflow}
+supports_unique: true
+
+options:
+  method:
+    pretrain:
+      loss_name: infidelity
+  ansatz:
+    spin_backflow:
+      hidden: 32                  # Width of the layer generating spatial orbitals.
+      twice_spin: null            # 2S; null selects |MS2| from the integral file.
+      representation: auto        # auto uses holes above half filling; electron and hole force either form.
+      reference_occupation: ""    # Optional 0/a/b/2 string in spatial-orbital order, used for initialization and seed proposals.

@@ -12,6 +12,8 @@ from ..utility.context import RuntimeContext
 from ..utility.action_dict import action_dict
 from ..utility.model_dict import ModelProto, NetworkProto
 from ..utility.reporting import CycleResult
+from .spin_support import complete_spin_support
+from .reaction_restarts import spin_residual
 
 
 def expand_seeds(model: ModelProto, seeds: torch.Tensor, psi: torch.Tensor, target: int) -> torch.Tensor:
@@ -103,6 +105,10 @@ class VmcConfig:
     hamiltonian_guided: bool = True
     # Maximum amplitude configurations per forward/backward pass; zero keeps the original full batch
     amplitude_batch_size: int = 0
+    # Admit complete spin assignments within each selected spatial pattern.
+    spin_complete_support: bool = False
+    # Optional post-update spin measurement on the saved zero-extended selected state.
+    spin_diagnostic_twice_s: int | None = None
 
     def __post_init__(self) -> None:
         if self.sampling_count <= 0:
@@ -115,6 +121,14 @@ class VmcConfig:
             raise ValueError("amplitude_batch_size must be a nonnegative integer (0 disables batching).")
         if self.amplitude_batch_size and not self.hamiltonian_guided:
             raise ValueError("amplitude_batch_size requires hamiltonian_guided=True.")
+        if type(self.spin_complete_support) is not bool or (self.spin_complete_support and not self.hamiltonian_guided):
+            raise ValueError("spin_complete_support is a boolean option for Hamiltonian-guided VMC.")
+        if self.spin_diagnostic_twice_s is not None and (
+            type(self.spin_diagnostic_twice_s) is not int
+            or self.spin_diagnostic_twice_s < 0
+            or not self.hamiltonian_guided
+        ):
+            raise ValueError("spin_diagnostic_twice_s requires a nonnegative integer and Hamiltonian-guided VMC.")
 
     def main(
         self,
@@ -129,10 +143,20 @@ class VmcConfig:
         # Create Model and Network
         model = context.create_model(runtime_config.model)
         network = context.create_network(runtime_config.network, model, checkpoint_data.get("network"))
+        spin_complete = self.spin_complete_support or getattr(network, "requires_spin_complete_support", False)
+        if spin_complete and not self.hamiltonian_guided:
+            raise ValueError("A spin-adapted proposal network requires Hamiltonian-guided VMC.")
         data = checkpoint_data
         data["network_config"] = omegaconf.OmegaConf.to_container(runtime_config.network, resolve=True)
         if hasattr(model, "n_qubits") and hasattr(model, "n_electrons") and hasattr(model, "n_spins"):
             data["sector"] = (model.n_qubits // 2, model.n_electrons, model.n_spins)
+        if self.spin_diagnostic_twice_s is not None:
+            if "sector" not in data:
+                raise ValueError("The VMC spin diagnostic requires a fixed molecular electron and Ms sector.")
+            norb, electrons, ms2 = data["sector"]
+            s2 = self.spin_diagnostic_twice_s
+            if s2 < abs(ms2) or s2 > min(electrons, 2 * norb - electrons) or (s2 - ms2) % 2:
+                raise ValueError("spin_diagnostic_twice_s is incompatible with the molecular spin sector.")
 
         # Create Optimizer
         optimizer = context.create_optimizer(
@@ -152,6 +176,8 @@ class VmcConfig:
 
         if "vmc" not in data:
             data["vmc"] = {"global": 0, "local": 0}
+        elif self.spin_diagnostic_twice_s is None:
+            data["vmc"].pop("spin_diagnostic", None)
 
         writer = torch.utils.tensorboard.SummaryWriter(log_dir=context.folder())  # type: ignore[no-untyped-call]
 
@@ -175,7 +201,14 @@ class VmcConfig:
             if self.hamiltonian_guided:
                 # Each selected configuration is one basis state, regardless of
                 # sampling multiplicity. New neighbors participate in gradients.
-                configs_dst = torch.unique(configs_dst, dim=0)
+                if spin_complete:
+                    configs_dst = complete_spin_support(
+                        configs_dst,
+                        max(self.sampling_count, self.relative_count),
+                        min_singles=getattr(network, "twice_spin", 0),
+                    )
+                else:
+                    configs_dst = torch.unique(configs_dst, dim=0)
                 configs_src = configs_dst
             else:
                 configs_src = configs_i
@@ -220,6 +253,36 @@ class VmcConfig:
                 data["vmc"]["local"] += 1
 
             logging.info("Local optimization process completed")
+
+            if self.spin_diagnostic_twice_s is not None:
+                module = typing.cast(torch.nn.Module, network)
+                training = module.training
+                module.eval()
+                try:
+                    with torch.no_grad():
+                        chunks = torch.split(configs_dst, self.amplitude_batch_size or len(configs_dst))
+                        amplitudes = torch.cat([network(chunk).detach().cpu() for chunk in chunks]).to(torch.complex128)
+                finally:
+                    module.train(training)
+                norm = torch.linalg.vector_norm(amplitudes)
+                if not torch.isfinite(norm) or norm == 0:
+                    raise ValueError("The post-update spin diagnostic requires a finite positive selected norm.")
+                state, rows = amplitudes / norm, configs_dst.detach().cpu()
+                spin = 0.5 * self.spin_diagnostic_twice_s
+                norb, electrons, ms2 = data["sector"]
+                expectation, error = spin_residual(rows, state, norb, electrons, ms2, spin)
+                data["vmc"]["spin_diagnostic"] = {
+                    "twice_s": self.spin_diagnostic_twice_s,
+                    "s2": expectation,
+                    "residual": error,
+                    "basis": rows,
+                    "amplitudes": state,
+                }
+                logging.info(
+                    "Post-update selected state: <S^2>=%.10f; target S=%g, spin residual=%.4e", expectation, spin, error
+                )
+                writer.add_scalar("vmc/spin/s2", expectation, data["vmc"]["global"])  # type: ignore[no-untyped-call]
+                writer.add_scalar("vmc/spin/residual", error, data["vmc"]["global"])  # type: ignore[no-untyped-call]
 
             writer.flush()  # type: ignore[no-untyped-call]
 

@@ -60,7 +60,7 @@ def _prepare_input(config: DictConfig, input_dir: Path | None, *, check: bool = 
         config.model.params.ref_energy = None
     if input_dir is not None:
         _resolve_input_paths(config, input_dir)
-    if check and standard_input:
+    if check and (standard_input or OmegaConf.select(config, "network.name") == "spin_backflow/u1u1"):
         from .utility.selection_checks import validate_selection
 
         validate_selection(config)

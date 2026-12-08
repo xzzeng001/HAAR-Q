@@ -299,13 +299,17 @@ class RuntimeContext:
             logging.info("Skipping loading state dict of the network")
 
         family = network_name.split("/")[0]
-        if len(self.gpu_devices) > 1 and family in {"mlp", "transformers", "mps"}:
+        if len(self.gpu_devices) > 1 and family in {"mlp", "transformers", "mps", "spin_backflow"}:
             from .parallel_wavefunction import ParallelWavefunction
 
             logging.info("Evaluating %s amplitude batches across GPUs %s", family, self.gpu_devices)
             return typing.cast(
                 NetworkProto, ParallelWavefunction(network, self.gpu_devices, transformer=family == "transformers")
             )
+
+        if family == "spin_backflow":
+            # Determinant batches, sector sampling and quadrature use eager PyTorch.
+            return network
 
         logging.info("Compiling the network")
         network = torch.jit.script(network)  # type: ignore[assignment]
