@@ -135,6 +135,7 @@ class ReactionConfig:
     support_mode: str = "union"
     support_cap: int = 0
     save_snapshots: bool = False
+    spin_complete_support: bool = False
 
     def main(self, context: RuntimeContext, runtime_config: DictConfig, checkpoint_data: dict[str, Any]) -> None:
         folder = context.folder()
@@ -166,6 +167,7 @@ class ReactionConfig:
             refinement_count=self.refinement_count,
             support_mode=self.support_mode,
             support_cap=self.support_cap,
+            spin_complete_support=self.spin_complete_support,
         )
         models = {}
         for name, path in self.endpoints.items():

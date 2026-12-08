@@ -36,6 +36,9 @@ class PretrainConfig:
         model = context.create_model(runtime_config.model)
         network = context.create_network(runtime_config.network, model, checkpoint_data.get("network"))
         data = checkpoint_data
+        data["network_config"] = omegaconf.OmegaConf.to_container(runtime_config.network, resolve=True)
+        if hasattr(model, "n_qubits") and hasattr(model, "n_electrons") and hasattr(model, "n_spins"):
+            data["sector"] = (model.n_qubits // 2, model.n_electrons, model.n_spins)
 
         dataset = torch.load(self.dataset_path, map_location="cpu", weights_only=True)
         config_tensor = dataset[0].to(device=context.device)

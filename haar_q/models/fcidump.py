@@ -17,6 +17,7 @@ from ._integrals import _packed_terms, _term_blocks
 from ._mapped_terms import map_terms, write_mapped_terms
 import platformdirs
 from ..networks.mlp import WaveFunctionElectronUpDown as MlpWaveFunction
+from ..networks.spin_backflow import SpinBackflowConfig
 from ..networks.mlp import WaveFunctionElectron as MlpWaveFunctionElectron
 from ..networks.transformers import WaveFunctionElectronUpDown as TransformersWaveFunction
 from ..networks.transformers import WaveFunctionElectron as TransformersWaveFunctionElectron
@@ -264,6 +265,9 @@ class MlpConfig:
 
 
 Model.network_dict["mlp/u1u1"] = MlpConfig
+
+
+Model.network_dict["spin_backflow/u1u1"] = SpinBackflowConfig
 
 
 @dataclasses.dataclass

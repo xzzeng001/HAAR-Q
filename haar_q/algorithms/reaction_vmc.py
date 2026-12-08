@@ -8,6 +8,7 @@ import torch
 
 from ..utility.model_dict import ModelProto, NetworkProto
 from .vmc import _batched_projected_backward, _projected_energy_loss, _projected_energy_residual, expand_seeds
+from .spin_support import complete_spin_support
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class ReactionVMCSettings:
     refinement_count: int = 0
     support_mode: str = "union"
     support_cap: int = 0
+    spin_complete_support: bool = False
 
     def __post_init__(self) -> None:
         for name in (
@@ -44,6 +46,8 @@ class ReactionVMCSettings:
             raise ValueError("target_basis_size must be at least seed_count.")
         if type(self.transfer) is not bool:
             raise ValueError("transfer must be a boolean.")
+        if type(self.spin_complete_support) is not bool:
+            raise ValueError("spin_complete_support must be a boolean.")
         if self.support_mode not in ("union", "independent"):
             raise ValueError("support_mode must be 'union' or 'independent'.")
 
@@ -79,8 +83,13 @@ def _amplitudes(network: NetworkProto, basis: torch.Tensor, batch: int) -> torch
 def _limit_support(basis: torch.Tensor, networks: list[NetworkProto], settings: ReactionVMCSettings) -> torch.Tensor:
     """Truncate lexically ordered rows by maximum conditional probability across participating endpoints."""
     cap = settings.support_cap
-    if not cap or len(basis) <= cap:
+    spin_complete = settings.spin_complete_support or any(
+        getattr(net, "requires_spin_complete_support", False) for net in networks
+    )
+    if not spin_complete and (not cap or len(basis) <= cap):
         return basis
+    if spin_complete and not cap:
+        cap = settings.target_basis_size * len(networks) + settings.refinement_count
     scores = torch.zeros(len(basis), device=basis.device, dtype=torch.float64)
     for net in networks:
         absolute = _amplitudes(net, basis, settings.amplitude_batch_size).abs().to(torch.float64)
@@ -89,8 +98,12 @@ def _limit_support(basis: torch.Tensor, networks: list[NetworkProto], settings: 
             raise ValueError("Each endpoint must have a finite, positive norm on its proposal space.")
         weights = (absolute / maximum).square()
         scores = torch.maximum(scores, weights / weights.sum())
-    keep = torch.argsort(scores, descending=True, stable=True)[:cap]
-    return basis[torch.sort(keep).values]
+    priority = torch.argsort(scores, descending=True, stable=True)
+    if spin_complete:
+        return complete_spin_support(
+            basis[priority], cap, min_singles=max(getattr(net, "twice_spin", 0) for net in networks)
+        )
+    return basis[torch.sort(priority[:cap]).values]
 
 
 @torch.no_grad()
@@ -258,7 +271,11 @@ def run_reaction_vmc(
     warmup_selection = 0
     if settings.warmup_steps:
         support, warmup_selection = _propose(models[reference], origin, settings)
-        if settings.support_cap:
+        if (
+            settings.support_cap
+            or settings.spin_complete_support
+            or getattr(origin, "requires_spin_complete_support", False)
+        ):
             support = _limit_support(torch.unique(support, dim=0), [origin], settings)
         warmup[reference] = _fit(
             models[reference],

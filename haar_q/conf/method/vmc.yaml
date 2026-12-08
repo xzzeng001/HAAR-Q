@@ -15,3 +15,5 @@ options:
       unique_seeds: ${sampling_control.unique_seeds}     # Draw unique seeds. False samples with replacement and coalesces duplicates.
       hamiltonian_guided: true                           # Use the selected-space Rayleigh quotient. False selects the legacy estimator.
       amplitude_batch_size: 0                            # Maximum configurations per amplitude pass; 0 keeps the full batch. Requires hamiltonian_guided.
+      spin_complete_support: false                       # Keep whole fixed-Ms spatial occupation blocks. Automatic for spin_backflow.
+      spin_diagnostic_twice_s: null                      # Integer 2S to measure post-update S² and save the normalized selected amplitudes.

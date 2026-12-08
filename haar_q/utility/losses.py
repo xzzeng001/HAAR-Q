@@ -205,6 +205,18 @@ def sum_filtered_angle_scaled_log(s: torch.Tensor, t: torch.Tensor, min_magnitud
 
 
 @torch.jit.script
+def infidelity(s: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+    """One minus squared normalized overlap on the supplied trial support."""
+    s, t = s.reshape(-1).to(t), t.reshape(-1)
+    if s.shape != t.shape:
+        raise ValueError("Provide one reference coefficient per predicted amplitude.")
+    sn, tn = torch.linalg.vector_norm(s), torch.linalg.vector_norm(t)
+    if not torch.isfinite(sn) or not torch.isfinite(tn) or sn <= 0 or tn <= 0:
+        raise ValueError("Trial and prediction must have finite positive norm on the supplied support.")
+    return 1 - torch.abs(torch.vdot(s / sn, t / tn)).square()
+
+
+@torch.jit.script
 def direct(s: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
     """
     Calculate the loss based on the difference between the current state wave function and the target wave function directly.

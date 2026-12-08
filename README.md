@@ -45,6 +45,12 @@ published algorithm and is retained in scientific descriptions and citations.
 For binary Hamiltonian operations, FCIDUMP cache memory and the optional
 batched VMC backward pass, see the [performance notes](docs/performance.md).
 
+Molecular VMC also supports `ansatz=spin_backflow`. Shared spatial orbitals,
+total-spin projection and a particle/hole choice preserve the requested spin
+in a spin-complete selected space. The [paper analysis, P-cluster input and
+matched H₄ measurements](examples/spin_backflow/README.md) explain the
+energy conventions, cost and current accuracy.
+
 For the published benzene (30e,108o) Hamiltonian, memory-bounded operator
 partitioning, and multi-reference SCI on Cr₂, see the
 [large-system guide](docs/large-systems.md) or [中文算法说明](docs/large-systems.zh-CN.md).

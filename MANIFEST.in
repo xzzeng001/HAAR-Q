@@ -7,4 +7,5 @@ include docs/reaction-gap-width.png
 include examples/reactions/*.csv examples/reactions/*.json examples/reactions/*.md
 recursive-include examples *.py *.yaml *.xyz *.FCIDUMP *.FCIDUMP.gz *.wavefunction README.md LICENSE*.txt
 recursive-include tests *.py
+recursive-include examples/spin_backflow *.md *.csv
 recursive-include benchmarks *.py
