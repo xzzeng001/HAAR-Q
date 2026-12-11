@@ -10,7 +10,7 @@ import torch
 import torch.utils.tensorboard
 from ..utility.context import RuntimeContext
 from ..utility.action_dict import action_dict
-from .vmc import expand_seeds, sampled_energy
+from .vmc_objective import expand_seeds, sampled_energy
 
 
 @dataclasses.dataclass

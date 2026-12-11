@@ -1,5 +1,9 @@
 # HAAR-Q changelog
 
+## 0.13.1
+
+0.13.0 → 0.13.1 (PATCH). Single-geometry VMC, guide sampling and reaction VMC now import their shared energy and proposal routines directly. Total-spin diagnostics live beside the determinant support code. The CLI, objective, input format and checkpoint format are preserved. The [user guide](docs/user-guide.md) collects the full calculation reference. The [second-paper plan](docs/jctc2-reaction-barriers.zh-CN.md) connects existing counterexamples with prospective tests of electronic barriers.
+
 ## 0.13.0
 
 0.12.0 → 0.13.0 (MINOR). Molecular guided VMC and reaction VMC gain a
@@ -175,7 +179,7 @@ analytical nuclear forces for an isolated root of a fixed determinant space.
 - Select `method=forces` with a matching closed-shell PySCF geometry,
   a canonical SCI checkpoint from this version, and a zero-based `forces.root`.
   `FORCES` gives Cartesian forces in hartree/bohr, including orbital response
-  and nuclear repulsion. See the [supported cases and H₂ example](README.md#excited-states-and-analytical-nuclear-forces).
+  and nuclear repulsion. See the [supported cases and H₂ example](docs/user-guide.md#excited-states-and-analytical-nuclear-forces).
 - The shared Lanczos routine stops at the basis dimension and can continue
   in the orthogonal complement after a true breakdown. This can change
   Ritz values in older SCI calculations that exhausted their Krylov space.
@@ -191,7 +195,7 @@ analytical nuclear forces for an isolated root of a fixed determinant space.
   integrals for the HAAR-Q Hamiltonian. Reported total energies include
   nuclear repulsion. The default reference is the converged SCF total energy.
 - VMC, HAAR-SCI and orbital rotation can use the generated integrals. See the
-  [coordinate input example](README.md#molecular-coordinates-with-pyscf).
+  [coordinate input example](docs/user-guide.md#molecular-coordinates-with-pyscf).
 
 ## 0.3.0
 
@@ -217,7 +221,7 @@ and optimization controls across the VMC and SCI workflows.
 - Start a CPU H₂ calculation with the annotated [standard input](input.yaml).
   It includes model, network and action alternatives, their prerequisites,
   restart settings and optimizer controls.
-- The [software overview](README.md#calculations-and-interfaces) lists the
+- The [software overview](docs/user-guide.md#calculations-and-interfaces) lists the
   available workflows, compatible networks and Python interfaces.
 - Pool pruning accepts both current HAAR-SCI checkpoints and legacy
   `imag` checkpoints.
