@@ -7,7 +7,7 @@ import math
 import torch
 
 from ..utility.model_dict import ModelProto, NetworkProto
-from .vmc import _batched_projected_backward, _projected_energy_loss, _projected_energy_residual, expand_seeds
+from .vmc_objective import _batched_projected_backward, _projected_energy_loss, _projected_energy_residual, expand_seeds
 from .spin_support import complete_spin_support
 
 

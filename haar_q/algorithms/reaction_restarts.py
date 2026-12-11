@@ -8,76 +8,7 @@ from typing import Any
 
 import torch
 
-
-def spin_residual(
-    basis: torch.Tensor,
-    amplitudes: torch.Tensor,
-    norb: int,
-    nelec: int,
-    ms2: int,
-    spin: float,
-    max_updates: int = 10_000_000,
-) -> tuple[float, float]:
-    """Return <S²> and ||(S²-S(S+1))v|| for the zero-extended normalized state."""
-    if (
-        not math.isfinite(spin)
-        or spin < abs(ms2) / 2
-        or spin > min(nelec, 2 * norb - nelec) / 2
-        or not (spin - abs(ms2) / 2).is_integer()
-    ):
-        raise ValueError("Target spin is incompatible with the fixed sector.")
-    if (
-        basis.dtype != torch.uint8
-        or basis.ndim != 2
-        or basis.shape[1] * 8 < 2 * norb
-        or amplitudes.shape != (len(basis),)
-        or not len(basis)
-    ):
-        raise ValueError("Invalid packed determinants or amplitude shape.")
-    alpha_mask = ((1 << (2 * norb)) - 1) // 3
-    state = {}
-    for raw, value in zip(basis.cpu().numpy(), amplitudes.detach().cpu().tolist(), strict=True):
-        det = int.from_bytes(raw.tobytes(), "little")
-        if (
-            det in state
-            or det.bit_length() > 2 * norb
-            or det.bit_count() != nelec
-            or (det & alpha_mask).bit_count() * 2 - nelec != ms2
-        ):
-            raise ValueError("Snapshot contains a duplicate or out-of-sector determinant.")
-        state[det] = complex(value)
-    norm = math.fsum(abs(v) ** 2 for v in state.values())
-    if not math.isfinite(norm) or abs(norm - 1) > 2e-5:
-        raise ValueError("Expected a normalized finite wavefunction.")
-    # S² = S- S+ + M(M+1). In the interleaved orbital ordering each
-    # on-site spin flip joins adjacent spin orbitals, with positive Fock sign.
-    raised: dict[int, complex] = {}
-    updates = 0
-    for det, value in state.items():
-        bits = (det >> 1) & ~det & alpha_mask
-        updates += bits.bit_count()
-        if updates > max_updates:
-            raise ValueError("Spin diagnostic exceeds max_updates.")
-        while bits:
-            bit = bits & -bits
-            dest = det ^ (3 * bit)
-            raised[dest] = raised.get(dest, 0j) + value
-            bits ^= bit
-    m = ms2 / 2
-    expectation = m * (m + 1) + math.fsum(abs(v) ** 2 for v in raised.values()) / norm
-    offset = m * (m + 1) - spin * (spin + 1)
-    residual = {det: offset * value for det, value in state.items()}
-    for det, value in raised.items():
-        bits = det & ~(det >> 1) & alpha_mask
-        updates += bits.bit_count()
-        if updates > max_updates:
-            raise ValueError("Spin diagnostic exceeds max_updates.")
-        while bits:
-            bit = bits & -bits
-            dest = det ^ (3 * bit)
-            residual[dest] = residual.get(dest, 0j) + value
-            bits ^= bit
-    return expectation, math.sqrt(math.fsum(abs(v) ** 2 for v in residual.values()) / norm)
+from .spin_support import spin_residual as spin_residual
 
 
 def select_restarts(paths: list[Path], spin: float, tolerance: float, max_updates: int) -> dict[str, Any]:

@@ -21,7 +21,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from haar_q.algorithms.vmc import _batched_projected_backward, _projected_energy_loss  # noqa: E402
+from haar_q.algorithms.vmc_objective import _batched_projected_backward, _projected_energy_loss  # noqa: E402
 from haar_q.networks.mlp import WaveFunctionNormal  # noqa: E402
 from haar_q.utility.bitspack import pack_int  # noqa: E402
 from haar_q.utility.model_dict import ModelProto, NetworkProto  # noqa: E402
