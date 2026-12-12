@@ -197,7 +197,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="Optional complete JSON output. Defaults to standard output.")
     args = parser.parse_args()
     lib.num_threads(1)
-    archive = args.states or HERE / ("transport_h3_holdout_states.json" if args.holdout else "transport_h3_states.json")
+    archive = args.states or HERE / "results" / (
+        "transport_h3_holdout_states.json" if args.holdout else "transport_h3_states.json"
+    )
     output = json.dumps(study(archive, holdout=args.holdout), indent=2, allow_nan=False) + "\n"
     if args.output:
         args.output.write_text(output, encoding="utf-8")

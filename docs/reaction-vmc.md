@@ -10,7 +10,7 @@ one wavefunction, copy it to the other geometries, then optimize all of them
 on a common set of determinant labels. The primary output is an electronic
 energy contrast in hartree and kcal/mol. Full numerical results, including
 failed optimizations, are in the [Chinese report](reaction-vmc-report.pdf)
-and [per-seed controls](../examples/reactions/controls.csv).
+and [per-seed controls](../examples/reactions/results/controls.csv).
 
 ## Run from PowerShell
 

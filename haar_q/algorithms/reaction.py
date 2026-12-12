@@ -3,7 +3,6 @@
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
-import hashlib
 import json
 import logging
 import math
@@ -17,6 +16,7 @@ import zipfile
 from omegaconf import DictConfig, OmegaConf
 import torch
 
+from ..utility.reaction_data import SnapshotWriter, file_sha256
 from ..models.fcidump import read_fcidump
 from ..utility.action_dict import action_dict
 from ..utility.context import RuntimeContext
@@ -25,40 +25,6 @@ from .reaction_vmc import ReactionVMCSettings, run_reaction_vmc
 
 
 _RESULTS = ("REACTION_NETWORKS", "REACTION_SNAPSHOTS", "REACTION.tsv", "REACTION.json")
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
-
-
-class _SnapshotWriter:
-    """Store one cycle at a time. The containing run publishes all artifacts together."""
-
-    def __init__(self, staged: Path, endpoints: dict[str, Path], metadata: dict[str, Any]) -> None:
-        self.staged = staged
-        (staged / "REACTION_SNAPSHOTS").mkdir()
-        self.metadata = metadata
-        self.inputs: dict[str, dict[str, str]] = {}
-        for name, path in endpoints.items():
-            self.inputs[name] = {"fcidump": str(path.resolve()), "sha256": _sha256(path)}
-        self.pending: dict[str, dict[str, Any]] = {}
-        self.paths: list[str] = []
-
-    def __call__(self, cycle: int, name: str, basis: torch.Tensor, normalized: torch.Tensor, energy_Eh: float) -> None:
-        if cycle != len(self.paths) + 1 or name in self.pending:
-            raise RuntimeError("Unexpected endpoint or cycle order in the reaction snapshot.")
-        self.pending[name] = {
-            **self.inputs[name],
-            "basis": basis.detach().cpu(),
-            "amplitudes": normalized.detach().cpu(),
-            "energy_Eh": energy_Eh,
-        }
-        if self.pending.keys() == self.inputs.keys():
-            path = f"REACTION_SNAPSHOTS/cycle_{cycle:06d}.pth"
-            torch.save({**self.metadata, "cycle": cycle, "endpoints": self.pending}, self.staged / path)
-            self.paths.append(path)
-            self.pending.clear()
 
 
 def _require_fresh(folder: Path) -> None:
@@ -202,7 +168,7 @@ class ReactionConfig:
             "reference": self.reference,
             "reference_checkpoint": str(self.reference_checkpoint) if self.reference_checkpoint else None,
             "reference_checkpoint_sha256": (
-                _sha256(self.reference_checkpoint) if self.save_snapshots and self.reference_checkpoint else None
+                file_sha256(self.reference_checkpoint) if self.save_snapshots and self.reference_checkpoint else None
             ),
             "network_checkpoints": checkpoints,
             "contrasts": self.contrasts,
@@ -223,33 +189,7 @@ class ReactionConfig:
             "seed": context.random_seed,
         }
         with _staged_results(folder) as staged:
-            writer = (
-                _SnapshotWriter(
-                    staged,
-                    self.endpoints,
-                    {
-                        "format": "haar-q-reaction-snapshot-v1",
-                        **{
-                            key: payload[key]
-                            for key in (
-                                "version",
-                                "sector",
-                                "seed",
-                                "contrasts",
-                                "orbital_convention",
-                                "reference",
-                                "reference_checkpoint_sha256",
-                                "settings",
-                                "network",
-                                "optimizer",
-                                "runtime",
-                            )
-                        },
-                    },
-                )
-                if self.save_snapshots
-                else None
-            )
+            writer = SnapshotWriter(staged, self.endpoints, payload) if self.save_snapshots else None
             for device in devices:
                 if device.type == "cuda":
                     torch.cuda.synchronize(device)

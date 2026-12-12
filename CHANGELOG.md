@@ -1,5 +1,16 @@
 # HAAR-Q changelog
 
+## 0.13.2
+
+0.13.1 → 0.13.2 (PATCH). The standard input inherits repeated defaults from
+the method files. Reaction calculations and analyses now share snapshot,
+integral and contrast checks. The solver, CLI, saved format and effective
+settings remain unchanged. Archived CSV and JSON files now live under
+[`examples/reactions/results/`](examples/reactions/results). Update paths in
+external analysis scripts that read these files directly. The [convergence
+example](examples/reactions/README.md#checking-a-stable-barrier) compares
+stopping rules on 24 H₃ runs and replays the HCN/HNC budget study.
+
 ## 0.13.1
 
 0.13.0 → 0.13.1 (PATCH). Single-geometry VMC, guide sampling and reaction VMC now import their shared energy and proposal routines directly. Total-spin diagnostics live beside the determinant support code. The CLI, objective, input format and checkpoint format are preserved. The [user guide](docs/user-guide.md) collects the full calculation reference. The [second-paper plan](docs/jctc2-reaction-barriers.zh-CN.md) connects existing counterexamples with prospective tests of electronic barriers.

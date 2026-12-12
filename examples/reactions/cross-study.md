@@ -16,7 +16,7 @@ All states use the last saved cycle. We fixed the partition, all five estimators
 | Lowest Ritz energy in each two-replica span, then subtract | 6.71 | 9.32 | 8.01 | 49.42 |
 | Mixed contraction of those two lowest Ritz vectors | 4.80 | 2.41 | 3.61 | 49.30 |
 
-Entries are mean absolute errors in kcal/mol using 627.509474 kcal/mol per Eh. Every estimator returned a value for every block. For the diagonal single-pair mean, both component fits must pass the overlap floor. For endpoint Ritz, the retained Gram eigenvalues exceed 1e−10 times the largest Gram eigenvalue. Changing the readout on the two Ritz vectors reduced the HCN/HNC absolute error in 24 of 40 blocks. Seven of the 40 mixed Ritz estimates fell within 1 kcal/mol, compared with five direct Ritz estimates and seven mean variational estimates. Pooling four cross equations improved only 18 of 40 comparisons with the single-pair mean. [HCN/HNC block results](cross-hcn.csv) · [Cyclobutadiene block results](cross-cbd.csv)
+Entries are mean absolute errors in kcal/mol using 627.509474 kcal/mol per Eh. Every estimator returned a value for every block. For the diagonal single-pair mean, both component fits must pass the overlap floor. For endpoint Ritz, the retained Gram eigenvalues exceed 1e−10 times the largest Gram eigenvalue. Changing the readout on the two Ritz vectors reduced the HCN/HNC absolute error in 24 of 40 blocks. Seven of the 40 mixed Ritz estimates fell within 1 kcal/mol, compared with five direct Ritz estimates and seven mean variational estimates. Pooling four cross equations improved only 18 of 40 comparisons with the single-pair mean. [HCN/HNC block results](results/cross-hcn.csv) · [Cyclobutadiene block results](results/cross-cbd.csv)
 
 In HCN/HNC arm D at cap 2048, subtracting the two Ritz energies gave 1.79 kcal/mol MAE, which rose to 3.43 with the mixed readout. Cyclobutadiene is a stronger failure. Every estimator gave the wrong sign in both blocks. The squared overlaps of the two Ritz states were 0.823 and 0.922, even as the mixed gap errors reached 35.30 and 63.31 kcal/mol. An overlap test can detect ill conditioning while a pair of mutually consistent, inaccurate trial states can pass it. These data allow comparisons of readout and span construction within a fixed Hamiltonian pair. They do not establish predictive performance across chemical reactions.
 
@@ -27,8 +27,8 @@ The mean endpoint contrast is available directly from saved energies. Starting f
 The archived JSON contains the real and imaginary parts of six complex 2×2 matrices per block. The keys `l_gram,r_gram` are endpoint Gram matrices, `l_h,r_h` are the Gram-space Hamiltonians, and `s,k` contain cross overlaps and cross-Hamiltonian contrasts. Replay from these sufficient statistics uses no additional Hamiltonian actions. Run from the repository root with fresh output paths.
 
 ```powershell
-python examples/reactions/cross_study.py --case hcn-hnc-valence --blocks examples/reactions/cross-hcn-blocks.json --output hcn-replay.csv
-python examples/reactions/cross_study.py --case cbd --blocks examples/reactions/cross-cbd-blocks.json --output cbd-replay.csv
+python examples/reactions/cross_study.py --case hcn-hnc-valence --blocks examples/reactions/results/cross-hcn-blocks.json --output hcn-replay.csv
+python examples/reactions/cross_study.py --case cbd --blocks examples/reactions/results/cross-cbd-blocks.json --output cbd-replay.csv
 ```
 
 To regenerate all 84 neural runs and contract their checkpoint vectors, use the bundled FCIDUMPs and fresh data folders.
@@ -42,4 +42,4 @@ python examples/reactions/cross_study.py --case hcn-hnc-valence --runs outputs/c
 python examples/reactions/cross_study.py --case cbd --runs outputs/cross-cbd --save-blocks cbd-matrices.json --output cbd-fresh.csv
 ```
 
-Checkpoint contraction and matrix replay gave identical CSVs on WSL2 x86-64, Python 3.12.3, PySCF 2.15.0, PyTorch 2.9.1+cpu and NumPy 2.5.4 using a single BLAS/OpenMP thread. Fresh stochastic runs on other builds can differ. [HCN/HNC matrices](cross-hcn-blocks.json) · [Cyclobutadiene matrices](cross-cbd-blocks.json)
+Checkpoint contraction and matrix replay gave identical CSVs on WSL2 x86-64, Python 3.12.3, PySCF 2.15.0, PyTorch 2.9.1+cpu and NumPy 2.5.4 using a single BLAS/OpenMP thread. Fresh stochastic runs on other builds can differ. [HCN/HNC matrices](results/cross-hcn-blocks.json) · [Cyclobutadiene matrices](results/cross-cbd-blocks.json)

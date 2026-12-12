@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt  # type: ignore[import-untyped]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path(__file__).with_name("anchor-curve.csv"))
+    parser.add_argument("--data", type=Path, default=Path(__file__).resolve().parent / "results" / "anchor-curve.csv")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     with args.data.open(encoding="utf-8") as file:

@@ -1,4 +1,4 @@
-"""Replay variational probes on saved H3 or HCN/HNC states; score with independent references afterward."""
+"""Replay variational probes on saved molecular states and then score against independent references."""
 
 import argparse
 import csv
@@ -12,16 +12,26 @@ from typing import Any
 import numpy as np
 from paired_study import ARMS, FCIDUMP_HASHES as STUDY_HASHES, FCI_EH as STUDY_ENERGIES
 from pyscf.fci import cistring, direct_spin1  # type: ignore[import-untyped]
-import torch
 
-from haar_q.algorithms.reaction_diagnostics import _decode, _lowest
+from haar_q.algorithms.reaction_diagnostics import _decode, _lowest, score_snapshot
 from haar_q.algorithms.reaction_probes import probe_state
+from haar_q.algorithms.spin_support import spin_residual
 from haar_q.models.fcidump import _load_integrals
+from haar_q.utility.reaction_data import integral_path, load_snapshot, snapshot_sector
 
 
-FCI_EH = {**STUDY_ENERGIES, "cbd": {"R": -151.84777963113845, "Q": -151.84223119352203}}
+FCI_EH = {
+    **STUDY_ENERGIES,
+    "cbd": {"R": -151.84777963113845, "Q": -151.84223119352203},
+    "h3-saddle": {"R": -1.603865688945, "TS": -1.571107300491, "P": -1.603865688945},
+}
 FCIDUMP_HASHES = {
     **STUDY_HASHES,
+    "h3-saddle": {
+        "R": STUDY_HASHES["h3-exchange"]["R"],
+        "P": STUDY_HASHES["h3-exchange"]["P"],
+        "TS": "29c166539c18a18c28ae163e38740e220e5bfb5904df0a9560c049deade7aa7e",
+    },
     "cbd": {
         "R": "82d217c358cb979038ed4f8fa2d1282b4a6bf5b79097b799b6689ff2fe8c90c4",
         "Q": "ca086274425161cbb21730248485e85f40fa72447bc5885795ec08f9637362ca",
@@ -79,8 +89,8 @@ def read_run(
     case: str, summary: Path, integral_root: Path
 ) -> tuple[dict[str, Any], dict[str, Endpoint], dict[str, np.ndarray], dict[str, np.ndarray]]:
     manifest = json.loads(summary.read_text(encoding="utf-8"))
-    state = torch.load(summary.parent / manifest["snapshots"][-1], weights_only=True, map_location="cpu", mmap=True)
-    if state["format"] != "haar-q-reaction-snapshot-v1" or set(state["endpoints"]) != set(FCI_EH[case]):
+    state = load_snapshot(summary.parent / manifest["snapshots"][-1])
+    if set(state["endpoints"]) != set(FCI_EH[case]):
         raise ValueError(f"Unexpected snapshot or endpoint labels: {summary}")
     if (
         state["seed"] != manifest["seed"]
@@ -90,9 +100,9 @@ def read_run(
         raise ValueError("Snapshot and manifest refer to different runs or cycles.")
     models, masks, vectors = {}, {}, {}
     for name, saved in state["endpoints"].items():
-        path = integral_root / Path(saved["fcidump"].replace("\\", "/")).name
+        path = integral_path(saved["fcidump"], integral_root)
         model = endpoint(path, case, name)
-        if model.sha != saved["sha256"] or model.sector != tuple(state["sector"][k] for k in ("norb", "nelec", "ms2")):
+        if model.sha != saved["sha256"] or model.sector != snapshot_sector(state):
             raise ValueError(f"Snapshot and integral fingerprints or sectors differ at {name}.")
         addr, coeff = _decode(saved["basis"], saved["amplitudes"], model.n, model.counts, model.nb)
         vec = np.zeros(model.dim, dtype=coeff.dtype)
@@ -158,6 +168,24 @@ def evaluate(case: str, summary: Path, integral_root: Path, replicas: list[Path]
                 "fci_Eh": exact,
             }
         )
+    if case == "h3-saddle":
+        # Retain the previous cycle separately so a stopping rule never sees the reference energy.
+        if len(manifest["cycles"]) < 2:
+            raise ValueError("The saddle convergence study requires two consecutive cycles.")
+        archive = summary.parent / manifest["snapshots"][-1]
+        final = load_snapshot(archive)
+        scored = score_snapshot(archive, integral_root=integral_root)
+        for row in rows:
+            name = row["endpoint"]
+            state = final["endpoints"][name]
+            control = scored["endpoints"][name]
+            if row["n_support"] != 9 or abs(row["fci_Eh"] - control["fci_Eh"]) > 1e-9:
+                raise ValueError("The saddle control requires all nine determinants and matching FCI energies.")
+            _, residual = spin_residual(state["basis"], state["amplitudes"], *snapshot_sector(final), 0.5)
+            row["spin_residual"] = residual
+            row["previous_Eh"] = manifest["cycles"][-2]["energies"][name]
+            row["full_residual_Eh"] = control["full_residual_Eh"]
+            row["ground_weight"] = control["ground_manifold_weight"]
     return rows
 
 

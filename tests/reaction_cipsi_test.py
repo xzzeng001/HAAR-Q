@@ -77,7 +77,7 @@ def test_snapshot_integrals_sector_and_hash_are_verified_after_relocation(tmp_pa
     settings = CipsiSettings(1)
     result = run_study(EXAMPLES / "h3-saddle.yaml", settings)
     endpoints = {
-        name: {"fcidump": "old_location/" + Path(data["fcidump"]).name, "sha256": data["sha256"]}
+        name: {"fcidump": "Z:\\old_location\\" + Path(data["fcidump"]).name, "sha256": data["sha256"]}
         for name, data in result["endpoints"].items()
     }
     snapshot = {
@@ -96,6 +96,7 @@ def test_snapshot_integrals_sector_and_hash_are_verified_after_relocation(tmp_pa
     torch.save(snapshot, path)
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         run_study(path, settings, EXAMPLES)
-    torch.save({"format": "unrelated"}, path)
-    with pytest.raises(ValueError, match="snapshot format"):
-        run_study(path, settings, EXAMPLES)
+    for invalid in [{"format": "unrelated"}, []]:
+        torch.save(invalid, path)
+        with pytest.raises(ValueError, match="snapshot format"):
+            run_study(path, settings, EXAMPLES)

@@ -95,7 +95,7 @@ seed lists. Then run the probes on their final stored cycles:
 ```powershell
 python examples/reactions/probe_study.py --case h3-exchange --runs runs/h3 --output probes-h3.csv
 python examples/reactions/probe_study.py --case hcn-hnc-valence --runs runs/hcn128 --output probes-hcn128.csv
-python examples/reactions/probe_summary.py examples/reactions/probe-h3.csv examples/reactions/probe-hcn128.csv
+python examples/reactions/probe_summary.py examples/reactions/results/probe-h3.csv examples/reactions/results/probe-hcn128.csv
 ```
 
 ### What the probes actually found
@@ -146,7 +146,7 @@ the origin in the figure illustrate the loss of cancellation.
 ![Changes in endpoint energies and in absolute HCN/HNC contrast error](reaction-endpoint-changes.png)
 
 The [plot script](../examples/reactions/scale_contrast_plot.py) uses the
-[archived energies](../examples/reactions/scale-contrasts.csv). The
+[archived energies](../examples/reactions/results/scale-contrasts.csv). The
 [full study](../examples/reactions/scale-study.md) gives the equal-cap
 CIPSI comparison, actual run costs and endpoint error decomposition.
 

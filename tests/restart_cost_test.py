@@ -2,10 +2,23 @@
 
 import csv
 from pathlib import Path
+import subprocess
+import sys
+
+
+def test_saddle_replay_compares_the_same_number_of_accepted_runs(tmp_path: Path) -> None:
+    script = Path(__file__).resolve().parents[1] / "examples/reactions/reliability.py"
+    replay = subprocess.check_output([sys.executable, str(script)], cwd=tmp_path, text=True)
+    forward, reverse = replay.split("TS-R, 24 runs, ")[1].split("TS-P, 24 runs, ")
+    assert "drift: 20 accepted, 16 wrong, 4 wrong at k=5" in forward
+    assert "residual: 2 accepted, 0 wrong, 0 wrong at k=5" in forward
+    assert "joint: 5 accepted, 0 wrong, 0 wrong at k=5" in forward
+    assert "response: 6 accepted, 3 wrong, 3 wrong at k=3" in reverse
+    assert "joint: 3 accepted, 0 wrong, 0 wrong at k=3" in reverse
 
 
 def test_published_restart_budget_and_joint_outcomes() -> None:
-    source = Path(__file__).resolve().parents[1] / "examples/reactions/restart_cost.csv"
+    source = Path(__file__).resolve().parents[1] / "examples/reactions/results/restart_cost.csv"
     with source.open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     assert len(rows) == 64

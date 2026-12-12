@@ -2,7 +2,6 @@
 
 import argparse
 from collections.abc import Callable
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -14,6 +13,7 @@ from pyscf.fci import cistring, direct_spin1, spin_op  # type: ignore[import-unt
 from scipy.sparse.linalg import LinearOperator, eigsh, lobpcg  # type: ignore[import-untyped]
 import torch
 
+from ..utility.reaction_data import file_sha256, integral_path, load_snapshot, snapshot_sector
 from ..models.fcidump import _load_integrals
 from ..utility.spin_order import spin_order_sign
 
@@ -87,8 +87,7 @@ def score_endpoint(
     actual, _ = _load_integrals(path, headonly=True)
     if actual != sector:
         raise ValueError(f"FCIDUMP sector {actual} differs from snapshot sector {sector}.")
-    with path.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    digest = file_sha256(path)
     if digest != data["sha256"]:
         raise ValueError(f"FCIDUMP SHA-256 mismatch: {path}")
     n, electrons, ms2 = actual
@@ -201,22 +200,17 @@ def score_snapshot(
 ) -> dict[str, Any]:
     if max_dimension < 1 or max_memory_mib < 1:
         raise ValueError("FCI dimension and memory limits must be positive.")
-    snapshot = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
-    if snapshot["format"] != "haar-q-reaction-snapshot-v1":
-        raise ValueError("Unsupported HAAR-Q reaction snapshot format.")
+    snapshot = load_snapshot(path)
     overrides = overrides or {}
     if overrides.keys() - snapshot["endpoints"].keys():
         raise ValueError("An integral override refers to an unknown endpoint.")
     sector = snapshot["sector"]
     endpoints = {}
     for name, data in snapshot["endpoints"].items():
-        # Both Windows and POSIX integral paths can be relocated on a different host.
-        original = str(data["fcidump"])
-        reroot = integral_root / Path(original.replace("\\", "/")).name if integral_root else Path(original)
         endpoints[name] = score_endpoint(
             data,
-            overrides.get(name, reroot),
-            (sector["norb"], sector["nelec"], sector["ms2"]),
+            overrides.get(name, integral_path(data["fcidump"], integral_root)),
+            snapshot_sector(snapshot),
             max_dimension,
             max_memory_mib,
         )

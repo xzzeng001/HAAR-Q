@@ -4,7 +4,9 @@ recursive-include docs *.md
 include docs/reaction-vmc-report.pdf
 include docs/reaction-endpoint-changes.png
 include docs/reaction-gap-width.png
-include examples/reactions/*.csv examples/reactions/*.json examples/reactions/*.md
+include docs/reaction-convergence.png
+include examples/reactions/*.md
+include examples/reactions/results/*.csv examples/reactions/results/*.json
 recursive-include examples *.py *.yaml *.xyz *.FCIDUMP *.FCIDUMP.gz *.wavefunction README.md LICENSE*.txt
 recursive-include tests *.py
 recursive-include examples/spin_backflow *.md *.csv

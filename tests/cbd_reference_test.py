@@ -10,7 +10,7 @@ import pytest
 def test_cbd_serialized_integrals_and_measurements() -> None:
     folder = Path(__file__).resolve().parents[1] / "examples/reactions"
     reference = runpy.run_path(str(folder / "cbd_prepare.py"))["reference"]
-    with (folder / "cbd-probes.csv").open(newline="") as stream:
+    with (folder / "results" / "cbd-probes.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     assert len(rows) == 8
     assert {(int(r["seed"]), r["endpoint"]) for r in rows} == {(s, g) for s in range(2500, 2504) for g in ("R", "Q")}

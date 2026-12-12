@@ -77,7 +77,7 @@ to 291.052 kcal/mol. Even the two spin-eligible D triples had product
 ground weights of only 0.7943 and 0.7942. The transfer and no-transfer
 results come from the same H₃ model and eight seed blocks each.
 
-The [64 policy outcomes](restart_cost.csv) include all rejections.
+The [64 policy outcomes](results/restart_cost.csv) include all rejections.
 Three initial CLI starts in C's first triple encountered host file-access
 or memory-allocation errors. The complete four-fit block was rerun with
 identical seeds and controls. Timing columns in the released data use this

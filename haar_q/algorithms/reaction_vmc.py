@@ -6,6 +6,7 @@ import math
 
 import torch
 
+from ..utility.reaction_data import validate_contrasts
 from ..utility.model_dict import ModelProto, NetworkProto
 from .vmc_objective import _batched_projected_backward, _projected_energy_loss, _projected_energy_residual, expand_seeds
 from .spin_support import complete_spin_support
@@ -254,17 +255,7 @@ def run_reaction_vmc(
         if current & parameters:
             raise ValueError("Each reaction endpoint needs independent network parameters.")
         parameters.update(current)
-    if not contrasts:
-        raise ValueError("Specify at least one reaction energy difference.")
-    for label, weights in contrasts.items():
-        if (
-            not weights.keys() <= models.keys()
-            or not all(math.isfinite(w) for w in weights.values())
-            or not any(w > 0 for w in weights.values())
-            or not any(w < 0 for w in weights.values())
-            or abs(math.fsum(weights.values())) > 1e-14 * max(abs(w) for w in weights.values())
-        ):
-            raise ValueError(f"Contrast {label} needs valid endpoints and finite balanced positive/negative weights.")
+    validate_contrasts(contrasts, models.keys())
 
     origin = networks[reference]
     warmup = dict.fromkeys(models, 0)

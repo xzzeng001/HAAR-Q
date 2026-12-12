@@ -71,7 +71,7 @@ Each probe column evaluates the two-dimensional trial-state energies; the
 neural parameters and support come from the same saved fits. The Q−R error
 can increase when both endpoint energies decrease. The similar MAE for the
 peer and same-geometry restart gives no evidence of transfer specificity
-for this pilot. [Endpoint data](cbd-probes.csv)
+for this pilot. [Endpoint data](results/cbd-probes.csv)
 
 ## Reproduction
 
@@ -83,7 +83,7 @@ foreach ($seed in 2500..2503) {
     python -m haar_q -i examples/reactions/cbd.yaml "common.random_seed=$seed" "hydra.run.dir=outputs/cbd-pilot/seed$seed"
 }
 python examples/reactions/probe_study.py --case cbd --runs outputs/cbd-pilot --output outputs/cbd-probes.csv
-python examples/reactions/probe_summary.py examples/reactions/cbd-probes.csv
+python examples/reactions/probe_summary.py examples/reactions/results/cbd-probes.csv
 ```
 
 The distributed inputs use the archived integrals so the fingerprint matches
