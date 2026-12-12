@@ -1,6 +1,12 @@
 # Reaction energy differences · 反应能差算例
 
-The three YAML inputs run paired HAAR-VMC on six supplied Hamiltonians. The
+Start with [h3-saddle.yaml](h3-saddle.yaml) for a barrier or [hcn-hnc.yaml](hcn-hnc.yaml)
+for an isomerization energy. To audit a calculation, [replay the convergence
+checks](#checking-a-stable-barrier) or inspect the [archived data](results).
+The larger [HCN/HNC study](scale-study.md) and [cyclobutadiene model](cbd.md)
+have separate active spaces and references.
+
+The three commands below run paired HAAR-VMC on six supplied Hamiltonians. The
 endpoint totals include the scalar in each FCIDUMP. All differences compare
 fixed nuclei, at zero electronic temperature, in a specified basis and spin
 projection. A zero-point or thermal correction would require additional data.
@@ -24,6 +30,62 @@ use the integrals read back from the six bundled FCIDUMPs.
 | H₃ product P | −1.603865688945 | 0.75 |
 | HCN | −91.698000273015 | 0.00 |
 | HNC | −91.667879933278 | 0.00 |
+
+## Checking a stable barrier
+
+From the repository root, replay the archived decisions with Python alone.
+Append `--figure convergence.png` to draw the HCN/HNC example with Matplotlib.
+
+```powershell
+python examples/reactions/reliability.py
+```
+
+The [saddle table](results/h3-saddle-probes.csv) contains 72 endpoint records
+from 12 paired seeds with transfer disabled (C) and enabled (D). HAAR-Q 0.13.1
+ran three cycles per job on one CPU thread in float64. Each endpoint spans
+all nine determinants. PySCF independently checked the final expectations,
+full residuals and ground-state weights. The score uses the fixed-projection
+FCI gap in this basis. An error above 1 kcal/mol counts as a miss.
+
+| Check | Forward accepted | Forward misses | Misses at 5 accepted | Reverse accepted | Reverse misses | Misses at 3 accepted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Change in the gap from cycle 2 to 3 | 20/24 | 16 | 4 | 20/24 | 17 | 2 |
+| Larger endpoint Hamiltonian residual norm | 2/24 | 0 | 0 | 0/24 | — | 2 |
+| Difference in response to a Ritz step | 5/24 | 0 | 0 | 6/24 | 3 | 3 |
+| Larger endpoint spin residual | 12/24 | 7 | 2 | 9/24 | 6 | 2 |
+| Response and spin together | 5/24 | 0 | 0 | 3/24 | 0 | 0 |
+| Response using independent restarts | 8/24 | 3 | 1 | 8/24 | 5 | 2 |
+
+For each of the internal and external residual directions take the absolute
+difference in endpoint energy lowerings from a two-dimensional Ritz solve.
+Use the larger difference. Here the external direction vanishes. The restart
+control takes each endpoint's larger lowering from the next two seeds in the
+same arm, wrapping around. This uses additional training. The cutoffs are
+1 kcal/mol for energy scores and 0.1 for the doublet spin residual. The joint
+score is the maximum of the two scores divided by their cutoffs. Rank each
+check from smallest to largest with ties in arm and seed order. Compare at
+the joint rule's accepted count. A dash denotes an empty accepted set.
+
+For the forward barrier, the ordinary Hamiltonian residual ties the joint
+score at five accepted. The directions share a saddle and the seeds repeat
+one reaction. These counts measure behavior on this example only. The
+[study design](../../docs/jctc2-reaction-barriers.zh-CN.md) specifies further tests.
+
+To regenerate the table, use a fresh output folder and CSV name. This step
+requires the scientific installation with PySCF. Use one CPU thread.
+
+```powershell
+$env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = $env:OPENBLAS_NUM_THREADS = "1"
+foreach ($seed in 5101..5112) {
+    foreach ($arm in @('C','D')) {
+        $transfer = ($arm -eq 'D').ToString().ToLowerInvariant()
+        python -m haar_q -i examples/reactions/h3-saddle.yaml "common.random_seed=$seed" "options.method.reaction.transfer=$transfer" options.method.reaction.save_snapshots=true "hydra.run.dir=outputs/h3-screen/$arm-$seed"
+        if ($LASTEXITCODE) { throw "Run failed for $arm-$seed" }
+    }
+}
+python examples/reactions/probe_study.py --case h3-saddle --runs outputs/h3-screen --output h3-check.csv
+python examples/reactions/reliability.py --saddle h3-check.csv
+```
 
 ## H + H₂ → H₂ + H
 
@@ -125,7 +187,7 @@ foreach ($k in 0,8) {
 }
 ```
 
-[controls.csv](controls.csv) contains all 29 final signed contrasts for 15
+[controls.csv](results/controls.csv) contains all 29 final signed contrasts for 15
 runs, including the independent reference and signed error (HAAR-Q minus
 FCI). With HCN/HNC, the three full-basis transfer runs gave absolute errors
 of 0.765–0.771 mEh, compared with 11.81–15.35 mEh with independent target
@@ -252,13 +314,13 @@ Their partial cancellation explains the smaller error in the final difference.
 
 ### HCN → HNC across ten paired seeds
 
-The [40-run table](hcn128-contrasts.csv) and its [calculation plan](hcn128-plan.json)
+The [40-run table](results/hcn128-contrasts.csv) and its [calculation plan](results/hcn128-plan.json)
 cover seeds 2333–2342 at cap 128. Each endpoint reached exactly 128 determinants
 in all three cycles of all 40 runs. See the [budget study](scale-study.md)
 for caps 512 and 2,048. Recompute the cap-128 statistics with this command.
 
 ```powershell
-python examples/reactions/paired_effects.py examples/reactions/hcn128-contrasts.csv --plan examples/reactions/hcn128-plan.json
+python examples/reactions/paired_effects.py examples/reactions/results/hcn128-contrasts.csv --plan examples/reactions/results/hcn128-plan.json
 ```
 
 | Arm | Mean absolute reaction-energy error (kcal/mol) | Seeds within 1 kcal/mol of FCI |
@@ -301,7 +363,7 @@ optimization error. The two low excited product roots near −0.99738 and
 barrier cannot identify the root. Omit `--seeds` and `--arms` for the
 20-seed study with both C and D.
 
-The [40-run table](h3-transfer-roots.csv) contains every final-cycle endpoint
+The [40-run table](results/h3-transfer-roots.csv) contains every final-cycle endpoint
 energy (Eh), spin and ground-manifold weight and every signed contrast error
 (Eh) from the two arms. Regenerate the runs with `--profile study`, and apply
 the scorer to the final snapshot of each seed. The

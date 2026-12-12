@@ -8,7 +8,7 @@ Run from the repository root in the HAAR-Q environment with PySCF installed.
 python examples/reactions/transport_h3.py --output h3-replay.json
 ```
 
-`transport_h3_states.json` contains the normalized complex coefficients of 20 frozen HAAR-VMC pairs, keyed by seed and accompanied by SHA-256 hashes of their original snapshots. The exporter verifies each energy against its training manifest. To regenerate the archive from training, use a fresh study directory.
+`results/transport_h3_states.json` contains the normalized complex coefficients of 20 frozen HAAR-VMC pairs, keyed by seed and accompanied by SHA-256 hashes of their original snapshots. The exporter verifies each energy against its training manifest. To regenerate the archive from training, use a fresh study directory.
 
 ```powershell
 python examples/reactions/paired_study.py --case h3-exchange --profile study --arms C --output h3-original
@@ -20,7 +20,7 @@ python examples/reactions/transport_h3.py --states h3-states.json --output h3-re
 
 Arm C used a shared nine-determinant support, independent endpoint fits, and seeds 2333–2352. Each geometry reuses cycle 3 and the same four disjoint consecutive blocks of five seeds. Keep `R` at bond spacings (4.0, 0.74) Å. Set `P` to (0.74 + displacement, 4.0) Å. No amplitudes are retrained at the new bond lengths. Both ends use the moving site-labelled Löwdin STO-3G orbitals and the fixed (2α, 1β) sector. Reverse the three sites on the product and apply the induced creation-operator parity in each spin string. The replay checks the entire reflected matrix against the reactant matrix at zero displacement.
 
-Each block contributes one gap. The single-pair comparator averages the admissible diagonal pairs. The cross-replica estimator fits all 25 equations to the same five runs per endpoint. Both use the predeclared squared-overlap threshold of 0.0001. The overlap mass ranges from 0.619 to 1.000 across blocks. At each displacement 19 of 20 diagonal pairs and all four cross-replica blocks pass. No estimates are clipped. Full raw results, including the identity control and every block, appear in `transport_h3_results.json`.
+Each block contributes one gap. The single-pair comparator averages the admissible diagonal pairs. The cross-replica estimator fits all 25 equations to the same five runs per endpoint. Both use the predeclared squared-overlap threshold of 0.0001. The overlap mass ranges from 0.619 to 1.000 across blocks. At each displacement 19 of 20 diagonal pairs and all four cross-replica blocks pass. No estimates are clipped. Full raw results, including the identity control and every block, appear in `results/transport_h3_results.json`.
 
 ## Error against FCI
 

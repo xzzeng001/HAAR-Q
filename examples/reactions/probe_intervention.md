@@ -73,4 +73,4 @@ increased the absolute isomerization error by 6.20 kcal/mol. The probe accuratel
 identified accessible endpoint improvements in this sample, but those decisions
 did not reduce mean absolute reaction-energy error. Four seeds from a single
 Hamiltonian pair cannot establish a transferable policy.
-[All endpoint outcomes and costs](probe_intervention_results.json)
+[All endpoint outcomes and costs](results/probe_intervention_results.json)

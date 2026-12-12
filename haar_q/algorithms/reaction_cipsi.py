@@ -3,7 +3,6 @@
 import argparse
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -12,9 +11,9 @@ from typing import Any
 
 import numpy as np
 from pyscf.fci import cistring, direct_spin1  # type: ignore[import-untyped]
-import torch
 import yaml  # type: ignore[import-untyped]
 
+from ..utility.reaction_data import file_sha256, integral_path, load_snapshot, snapshot_sector, validate_contrasts
 from ..models.fcidump import _load_integrals
 from ..version import __version__
 from .reaction_diagnostics import _lowest
@@ -131,8 +130,7 @@ def _select(
 
 def _endpoint(path: Path, sector: tuple[int, int, int], digest: str | None, settings: CipsiSettings) -> dict[str, Any]:
     started = perf_counter()
-    with path.open("rb") as handle:
-        actual = hashlib.file_digest(handle, "sha256").hexdigest()
+    actual = file_sha256(path)
     if digest is not None and digest != actual:
         raise ValueError(f"FCIDUMP SHA-256 mismatch: {path}")
     n, nel, ms2 = sector
@@ -171,10 +169,8 @@ def run_study(source: Path, settings: CipsiSettings, integral_root: Path | None 
     """Read explicit example YAML or a trusted reaction snapshot and run each endpoint independently."""
     declared_sector = None
     if source.suffix == ".pth":
-        snapshot = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
-        if snapshot.get("format") != "haar-q-reaction-snapshot-v1":
-            raise ValueError("Unsupported HAAR-Q reaction snapshot format.")
-        declared_sector = tuple(snapshot["sector"][field] for field in ("norb", "nelec", "ms2"))
+        snapshot = load_snapshot(source)
+        declared_sector = snapshot_sector(snapshot)
         reaction = snapshot
         inputs = {name: item["fcidump"] for name, item in snapshot["endpoints"].items()}
         hashes = {name: item["sha256"] for name, item in snapshot["endpoints"].items()}
@@ -185,9 +181,7 @@ def run_study(source: Path, settings: CipsiSettings, integral_root: Path | None 
     if len(inputs) < 2 or not reaction["contrasts"]:
         raise ValueError("Specify at least two endpoints and one contrast.")
     paths = {
-        name: (
-            integral_root / Path(str(path).replace("\\", "/")).name if integral_root else source.parent / path
-        ).resolve()
+        name: (integral_path(path, integral_root) if integral_root else source.parent / path).resolve()
         for name, path in inputs.items()
     }
     sectors = {name: _load_integrals(path, headonly=True)[0] for name, path in paths.items()}
@@ -197,16 +191,7 @@ def run_study(source: Path, settings: CipsiSettings, integral_root: Path | None 
     if declared_sector is not None and sector != declared_sector:
         raise ValueError(f"FCIDUMP sector {sector} differs from snapshot sector {declared_sector}.")
     weights = reaction["contrasts"]
-    for label, terms in weights.items():
-        if (
-            not terms
-            or not terms.keys() <= paths.keys()
-            or not all(math.isfinite(w) for w in terms.values())
-            or min(terms.values()) >= 0
-            or max(terms.values()) <= 0
-            or abs(math.fsum(terms.values())) > 1e-14 * max(abs(w) for w in terms.values())
-        ):
-            raise ValueError(f"Invalid balanced contrast {label}.")
+    validate_contrasts(weights, paths.keys())
     endpoints = {name: _endpoint(path, sector, hashes.get(name), settings) for name, path in paths.items()}
     contrasts = {}
     for label, terms in weights.items():

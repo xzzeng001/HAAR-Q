@@ -59,7 +59,9 @@ if __name__ == "__main__":
     parser.add_argument("--holdout", action="store_true", help="Export the 4201–4220 prospective barrier dataset.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    dest = args.output or HERE / ("transport_h3_holdout_states.json" if args.holdout else "transport_h3_states.json")
+    dest = args.output or HERE / "results" / (
+        "transport_h3_holdout_states.json" if args.holdout else "transport_h3_states.json"
+    )
     dest.write_text(
         json.dumps(export(args.study, holdout=args.holdout), separators=(",", ":"), allow_nan=False) + "\n",
         encoding="utf-8",

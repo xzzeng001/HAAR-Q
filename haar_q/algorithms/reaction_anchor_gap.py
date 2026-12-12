@@ -2,7 +2,6 @@
 
 import argparse
 from functools import partial
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -11,8 +10,8 @@ from typing import Any
 import numpy as np
 from pyscf import ao2mo, lib  # type: ignore[import-untyped]
 from pyscf.fci import cistring, direct_spin1  # type: ignore[import-untyped]
-import torch
 
+from ..utility.reaction_data import file_sha256, load_snapshot, snapshot_sector
 from ..models.fcidump import _load_integrals
 from .anchored_gap import AnchorGap, anchored_gap, restricted_difference_bounds, transported_block
 from .reaction_diagnostics import _decode
@@ -27,8 +26,7 @@ class _Endpoint:
         self.counts = ((ne + ms) // 2, (ne - ms) // 2)
         self.h2 = direct_spin1.absorb_h1e(self.h, eri, self.n, self.counts, 0.5)
         self.links = tuple(cistring.gen_linkstr_index_trilidx(range(self.n), k) for k in self.counts)
-        with path.open("rb") as fp:
-            self.digest = hashlib.file_digest(fp, "sha256").hexdigest()
+        self.digest = file_sha256(path)
 
     def apply(self, v: np.ndarray) -> np.ndarray:
         if np.iscomplexobj(v):
@@ -116,12 +114,11 @@ def evaluate_anchor(
         del matrix, roots
         neural, neural_meta = None, None
         if trial_snapshot is not None and trial_label is not None:
-            snap = torch.load(trial_snapshot, map_location="cpu", mmap=True, weights_only=True)
+            snap = load_snapshot(trial_snapshot)
             if (
-                snap["format"] != "haar-q-reaction-snapshot-v1"
-                or trial_label not in snap["endpoints"]
+                trial_label not in snap["endpoints"]
                 or snap["orbital_convention"] != orbital_convention
-                or tuple(snap["sector"][k] for k in ("norb", "nelec", "ms2")) != sector
+                or snapshot_sector(snap) != sector
             ):
                 raise ValueError("Neural snapshot format, endpoint, sector or orbital convention differs")
             data = snap["endpoints"][trial_label]

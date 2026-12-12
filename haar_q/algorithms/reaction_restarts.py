@@ -6,8 +6,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-import torch
-
+from ..utility.reaction_data import load_snapshot, training_protocol
 from .spin_support import spin_residual as spin_residual
 
 
@@ -21,20 +20,11 @@ def select_restarts(paths: list[Path], spin: float, tolerance: float, max_update
     selected: dict[str, dict[str, Any]] = {}
     trials = []
     for path in paths:
-        snap = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        if snap.get("format") != "haar-q-reaction-snapshot-v1":
-            raise ValueError(f"Unsupported reaction snapshot format: {path}")
+        snap = load_snapshot(path)
         sector = snap["sector"]
         current = (
-            sector,
+            training_protocol(snap),
             snap["contrasts"],
-            snap["orbital_convention"],
-            snap["cycle"],
-            tuple(
-                snap.get(key)
-                for key in ("version", "reference", "reference_checkpoint_sha256", "settings", "network", "optimizer")
-            ),
-            snap.get("runtime", {}).get("precision"),
             {name: data["sha256"] for name, data in snap["endpoints"].items()},
         )
         if protocol is not None and protocol != current:

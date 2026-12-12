@@ -28,6 +28,7 @@ def summarize(path: Path) -> dict[str, Any]:
     case = rows[0]["case"]
     contrasts = {
         "h3-exchange": {"S-R": ("S", "R"), "P-R": ("P", "R"), "S-P": ("S", "P")},
+        "h3-saddle": {"TS-R": ("TS", "R"), "TS-P": ("TS", "P"), "P-R": ("P", "R")},
         "hcn-hnc-valence": {"HNC-HCN": ("HNC", "HCN")},
         "cbd": {"Q-R": ("Q", "R")},
     }[case]

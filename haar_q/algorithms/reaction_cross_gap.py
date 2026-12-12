@@ -2,7 +2,6 @@
 
 import argparse
 from dataclasses import asdict
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -10,6 +9,7 @@ from typing import Any
 import numpy as np
 import torch
 
+from ..utility.reaction_data import file_sha256, integral_path, load_snapshot, snapshot_sector, training_protocol
 from ..models.fcidump import Model, ModelConfig, _load_integrals
 from .cross_gap import cross_gap_from_blocks, lowest_replica_ritz
 
@@ -63,16 +63,12 @@ def evaluate_snapshots(
         raise ValueError("Provide snapshots and two distinct endpoint labels")
     if (bounds is not None) != bool(bounds_source and bounds_source.strip()):
         raise ValueError("Specify both bounds and their independent source")
-    snapshots = [torch.load(p, weights_only=True, map_location="cpu", mmap=True) for p in paths]
+    snapshots = [load_snapshot(p) for p in paths]
     seen: set[int] = set()
     protocol = None
     for path, snap in zip(paths, snapshots, strict=True):
         convention = snap.get("orbital_convention")
-        if (
-            snap.get("format") != "haar-q-reaction-snapshot-v1"
-            or not isinstance(convention, str)
-            or not convention.strip()
-        ):
+        if not isinstance(convention, str) or not convention.strip():
             raise ValueError(f"Unsupported snapshot or missing orbital convention at {path}")
         if left not in snap["endpoints"] or right not in snap["endpoints"]:
             raise ValueError(f"Unknown endpoint label at {path}")
@@ -80,21 +76,7 @@ def evaluate_snapshots(
             raise ValueError("Ensemble requires distinct seeds")
         seen.add(snap["seed"])
         current = (
-            tuple(
-                snap.get(k)
-                for k in (
-                    "sector",
-                    "orbital_convention",
-                    "cycle",
-                    "settings",
-                    "version",
-                    "network",
-                    "optimizer",
-                    "reference",
-                    "reference_checkpoint_sha256",
-                )
-            ),
-            snap.get("runtime", {}).get("precision"),
+            training_protocol(snap),
             tuple(snap["endpoints"][name]["sha256"] for name in (left, right)),
         )
         if protocol is not None and current != protocol:
@@ -102,16 +84,14 @@ def evaluate_snapshots(
         protocol = current
 
     first = snapshots[0]
-    sector = (first["sector"]["norb"], first["sector"]["nelec"], first["sector"]["ms2"])
+    sector = snapshot_sector(first)
     labels = (left, right)
     integrals = []
     for name in labels:
         saved = first["endpoints"][name]
-        original = saved["fcidump"]
-        path = integral_root / Path(original.replace("\\", "/")).name if integral_root else Path(original)
-        with path.open("rb") as source:
-            if hashlib.file_digest(source, "sha256").hexdigest() != saved["sha256"]:
-                raise ValueError(f"FCIDUMP SHA-256 mismatch at {name}")
+        path = integral_path(saved["fcidump"], integral_root)
+        if file_sha256(path) != saved["sha256"]:
+            raise ValueError(f"FCIDUMP SHA-256 mismatch at {name}")
         if _load_integrals(path, headonly=True)[0] != sector:
             raise ValueError(f"Sector differs for {name}")
         integrals.append(path)

@@ -141,7 +141,7 @@ Seeds 2351 and 2352 contributed only to the single-start comparison. These
 counts suggest that a prospective, cost-matched test should evaluate transfer
 and restart selection separately. The per-seed endpoint energies, spin
 residuals, ground weights and contrast errors are in
-[the H₃ data table](../examples/reactions/h3-transfer-roots.csv).
+[the H₃ data table](../examples/reactions/results/h3-transfer-roots.csv).
 
 ## Offline scoring
 
@@ -208,7 +208,7 @@ estimated effect of union selection on absolute error was −53.69 mEh
 (paired percentile 95% interval −126.82 to +8.93 mEh). The transfer effect
 was −0.39 mEh (−49.51 to +53.11 mEh). These intervals reflect seed
 variability for one Hamiltonian pair and one cap. See the
-[40-run HCN/HNC table](../examples/reactions/hcn128-contrasts.csv).
+[40-run HCN/HNC table](../examples/reactions/results/hcn128-contrasts.csv).
 
 With cap 1,024, each endpoint reached the 1 mEh PT2 target before the cap:
 HCN used 545 determinants (−0.981 mEh PT2) and HNC used 577 (−0.970 mEh).

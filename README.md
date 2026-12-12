@@ -32,7 +32,7 @@ The [user guide](docs/user-guide.md) covers all eleven method selectors, Python 
 | [Algorithms](haar_q/algorithms) | VMC, selected CI, molecular observables and reaction drivers. [Shared VMC objective](haar_q/algorithms/vmc_objective.py) and [spin support](haar_q/algorithms/spin_support.py) serve both single-geometry and reaction workflows. |
 | [Models](haar_q/models), [networks](haar_q/networks), [Hamiltonian kernels](haar_q/hamiltonian) | Physical models, wavefunctions and numerical backends. [Configuration groups](haar_q/conf) select them from one input. |
 | [Examples](examples), [benchmarks](benchmarks), [tests](tests) | Runnable chemical examples, performance measurements and regression tests. |
-| [Reaction studies](examples/reactions/README.md) | Inputs, reference data and archived analyses. The [second JCTC study design (中文)](docs/jctc2-reaction-barriers.zh-CN.md) identifies the primary evidence, counterexamples and prospective tests. |
+| [Reaction studies](examples/reactions/README.md) | [Replay the convergence checks](examples/reactions/README.md#checking-a-stable-barrier) or browse the [archived results](examples/reactions/results). The [second JCTC study design (中文)](docs/jctc2-reaction-barriers.zh-CN.md) separates current evidence from proposed blind tests. |
 
 ## Research background
 

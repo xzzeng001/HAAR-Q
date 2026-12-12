@@ -70,5 +70,5 @@ def analyze(directory: Path) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--directory", type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument("--directory", type=Path, default=Path(__file__).resolve().parent / "results")
     print(json.dumps(analyze(parser.parse_args().directory), indent=2, allow_nan=False))

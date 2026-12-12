@@ -59,32 +59,12 @@ reaction:  # Used by method=reaction. Each endpoint file includes its molecular 
   contrasts: {exchange: {P: 1, R: -1}, path_height: {S: 1, R: -1}}
   orbital_convention: Same ordered three hydrogen centers, moving Lowdin 1s basis, STO-3G, all electrons, nuclear repulsion included.
 
-# Module-specific settings can coexist here. Only selected modules participate in the job.
+# Override only the settings that differ from the packaged groups in haar_q/conf.
+# Append --show-input to inspect every active parameter before a calculation.
 options:
-  system:
-    fcidump:
-      cache_layout: standard         # mapped streams the first spin expansion directly to disk.
   method:
-    reaction:
-      support_mode: union            # union or independent. Orthogonal to the transfer switch.
-      support_cap: 0                 # Maximum actual support size per endpoint; zero disables capping.
-      spin_complete_support: false   # Keep all fixed-Ms spin assignments per spatial pattern. Automatic for spin_backflow.
-      save_snapshots: false          # Export each cycle for offline spin, overlap and error diagnostics.
-      transfer: true                 # Initialize every endpoint from the warmed-up reference network.
-      warmup_steps: 10               # Projected energy updates at the reference before paired training.
-      refinement_count: 0            # Maximum external residual candidates per endpoint and additions next cycle.
-      amplitude_batch_size: 0        # Positive values chunk network evaluations on the common basis.
-      save_networks: false           # Save each final endpoint network. REACTION.json lists the checkpoint paths.
-    vmc:
-      hamiltonian_guided: true       # Expand the basis and minimize its projected energy without Lanczos.
-      spin_complete_support: false   # Keep whole spatial occupation blocks within the determinant budget.
-      spin_diagnostic_twice_s: null  # Integer 2S measures spin after the update and saves the normalized selected state.
-      amplitude_batch_size: 0        # 0 uses a full batch. A positive limit bounds VMC activation memory.
-    haar:
-      krylov_iteration: 1            # Lanczos steps beyond the initial vector in the H2 example.
-      initial_references: []         # Fresh SCI occupations in integral order, e.g. {occupation: '20', coefficient: 1}.
-  ansatz:
-    mlp: {hidden: [16]}                # Hidden layer widths.
+    vmc: {hamiltonian_guided: true}    # Optimize on the expanded basis without an eigensolver.
+    haar: {krylov_iteration: 1}        # Number of Lanczos steps for the distributed H2 example.
 
 hydra:
   searchpath: [pkg://haar_q.conf]     # Load the calculation modules shipped with HAAR-Q.

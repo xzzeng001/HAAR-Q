@@ -174,7 +174,9 @@ def study(system: str, states: Path) -> list[dict[str, Any]]:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", required=True, type=Path)
-    p.add_argument("--states", type=Path, default=Path(__file__).with_name("transport_h3_states.json"))
+    p.add_argument(
+        "--states", type=Path, default=Path(__file__).resolve().parent / "results" / "transport_h3_states.json"
+    )
     args = p.parse_args()
     lib.num_threads(1)
     rows = [row for system in ("H3", "LiH", "BeH2") for row in study(system, args.states)]

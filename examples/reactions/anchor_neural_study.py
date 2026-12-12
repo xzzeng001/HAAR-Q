@@ -115,7 +115,9 @@ def study(path: Path) -> list[dict[str, Any]]:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--states", type=Path, default=Path(__file__).with_name("transport_h3_states.json"))
+    p.add_argument(
+        "--states", type=Path, default=Path(__file__).resolve().parent / "results" / "transport_h3_states.json"
+    )
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
     lib.num_threads(1)

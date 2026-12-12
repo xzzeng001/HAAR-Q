@@ -2,7 +2,7 @@
 
 These fixed-geometry calculations use one matched RHF/STO-3G CAS(10e,9o) Hamiltonian pair (15,876 fixed-spin-projection determinants per endpoint). PySCF FCI gives HNC minus HCN equal to +0.051263865139 Eh. Each budget uses the same ten paired seeds, 2333–2342. Arms A/B select determinants independently, and C/D share the determinant union. B/D copy the warmed reference weights. The input draws up to the cap in seeds and requests up to twice the cap in proposals at each geometry. Every cell uses three fitting cycles with 200 optimizer steps per endpoint per cycle, plus 60 reference warm-up steps. All 720 endpoint/cycle supports attained their assigned cap. The 128-determinant rows reuse the v0.10.0 experiment.
 
-The published [contrasts](scale-contrasts.csv) record individual energies in Eh and same-run work counters; the [diagnostics](scale-diagnostics.csv) contain two independently scored final states for each of the 120 cells. The [plan](scale-plan.json) identifies the integral fingerprints. A single temperature-independent electronic energy difference is being compared across these models.
+The published [contrasts](results/scale-contrasts.csv) record individual energies in Eh and same-run work counters; the [diagnostics](results/scale-diagnostics.csv) contain two independently scored final states for each of the 120 cells. The [plan](results/scale-plan.json) identifies the integral fingerprints. A single temperature-independent electronic energy difference is being compared across these models.
 
 ## Energy accuracy, cost and failure modes
 
@@ -64,7 +64,7 @@ The classical calculation selected each endpoint independently with batch size 1
 
 ```powershell
 python examples/reactions/paired_study.py --case hcn-hnc-valence --profile study --caps 128 512 2048 --output runs/hcn-scale
-python examples/reactions/paired_effects.py examples/reactions/scale-contrasts.csv --plan examples/reactions/scale-plan.json
+python examples/reactions/paired_effects.py examples/reactions/results/scale-contrasts.csv --plan examples/reactions/results/scale-plan.json
 python examples/reactions/scale_effects.py
 python -m haar_q.algorithms.reaction_diagnostics runs/hcn-scale/hcn-hnc-valence-2333-n2048-D/REACTION_SNAPSHOTS/cycle_000003.pth --output hcn-2333-d2048.json
 python -m haar_q.algorithms.reaction_cipsi -i examples/reactions/hcn-hnc-valence.yaml --support-cap 2048 --batch-size 16 --max-matvecs 30000 --output cipsi2048.json

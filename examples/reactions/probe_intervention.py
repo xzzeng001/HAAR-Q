@@ -221,7 +221,7 @@ def run(root: Path) -> dict[str, Any]:
         records.append({"seed": seed, "parent_software_version": manifest["version"], "endpoints": endpoints})
         print(f"Evaluated {seed}", flush=True)
     # Exact scores are read only after all branches, actions and diagnostic recommendations are fixed.
-    plan = json.loads((HERE / "hcn128-plan.json").read_text())
+    plan = json.loads((HERE / "results" / "hcn128-plan.json").read_text())
     for name in NAMES:
         data = (HERE / (name + "-valence.FCIDUMP")).read_bytes().replace(b"\r\n", b"\n")
         if hashlib.sha256(data).hexdigest() != plan["reference_fcidump_sha256_lf"][name]:
