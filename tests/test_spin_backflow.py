@@ -29,3 +29,25 @@ def test_trial_overlap_respects_relative_signs_and_ignores_global_phase() -> Non
     a = torch.tensor([1.0, -1.0], dtype=torch.complex128)
     assert infidelity(a, 3j * a).item() == pytest.approx(0, abs=1e-15)
     assert infidelity(a, torch.ones_like(a)).item() == pytest.approx(1)
+
+
+def test_extra_unique_seed_does_not_change_wavefunction() -> None:
+    torch.manual_seed(51)
+    base = SpinBackflow(3, 2, 2, reference_occupation="2ab")
+    torch.manual_seed(51)
+    net = SpinBackflow(3, 2, 2, reference_occupation="2ab", proposal_occupation="a2b")
+    for count in (2, 5, 9):
+        rows, amps, _, _ = net.generate_unique(count)
+        assert len(torch.unique(rows, dim=0)) == count
+        assert rows[:2].tolist() == [[39], [45]]
+        torch.testing.assert_close(amps, base(rows))
+    with pytest.raises(ValueError, match="at least two"):
+        net.generate_unique(1)
+    with pytest.raises(ValueError, match="unique_seeds"):
+        net.generate(2)
+
+
+@pytest.mark.parametrize("trial", ["2ab", "2aa", "220", "a2b0"])
+def test_invalid_extra_seed(trial: str) -> None:
+    with pytest.raises(ValueError, match="proposal_occupation"):
+        SpinBackflow(3, 2, 2, twice_spin=2, reference_occupation="2ab", proposal_occupation=trial)

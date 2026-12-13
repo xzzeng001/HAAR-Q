@@ -10,6 +10,7 @@ import pathlib
 import hashlib
 import tempfile
 import sys
+import typing
 import numpy as np
 import torch
 import yaml  # type: ignore[import-untyped]
@@ -37,6 +38,8 @@ class ModelConfig:
     ref_energy: float | None = None
     # "mapped" writes the spin expansion directly to disk during the first import.
     cache_layout: str = "standard"
+    # Reuse a sparse matrix when repeatedly applying H on one selected CPU basis.
+    cache_selected: bool = False
 
 
 def _load_integrals(
@@ -122,21 +125,34 @@ class Model(ModelProto[ModelConfig]):
 
         if args.cache_layout not in {"standard", "mapped"}:
             raise ValueError("FCIDUMP cache_layout must be 'standard' or 'mapped'.")
+        if type(args.cache_selected) is not bool:
+            raise ValueError("cache_selected must be a boolean.")
+        self._selected_integrals: tuple[float, np.ndarray, np.ndarray] | None = None
+        self._selected_rows: torch.Tensor | None = None
+        self._selected_matrix: typing.Any = None
         with model_path.open("rb") as raw:
             checksum = hashlib.file_digest(raw, "sha256").hexdigest()
         cache_root = platformdirs.user_cache_path("haar-q", "HAAR-Q")
         cache_file = cache_root / (checksum + "v6")
         if args.cache_layout == "mapped":
             directory = cache_root / (checksum + "-mapped-v1-" + sys.byteorder)
-            (n_orbit, n_electron, n_spin), integrals = _load_integrals(model_path, headonly=directory.is_dir())
-            if integrals is not None:
+            cached = directory.is_dir()
+            (n_orbit, n_electron, n_spin), integrals = _load_integrals(
+                model_path, headonly=cached and not args.cache_selected
+            )
+            if args.cache_selected:
+                self._selected_integrals = integrals
+            if not cached:
+                assert integrals is not None
                 write_mapped_terms(directory, integrals)
                 del integrals
             self.hamiltonian = Hamiltonian(map_terms(directory), kind="fermi")
             logging.info("Mapped %d FCIDUMP terms from %s", len(self.hamiltonian.site), directory)
         elif cache_file.exists():
             logging.info("Loading FCIDUMP metadata from file: %s", model_path)
-            (n_orbit, n_electron, n_spin), _ = read_fcidump(model_path, headonly=True)
+            (n_orbit, n_electron, n_spin), self._selected_integrals = _load_integrals(
+                model_path, headonly=not args.cache_selected
+            )
             logging.info("FCIDUMP metadata successfully loaded")
 
             logging.info("Mapping FCIDUMP Hamiltonian from cache")
@@ -153,6 +169,8 @@ class Model(ModelProto[ModelConfig]):
 
             logging.info("Packing restricted spatial integrals into normal-ordered Hamiltonian terms")
             self.hamiltonian = Hamiltonian(_packed_terms(integrals), kind="fermi")
+            if args.cache_selected:
+                self._selected_integrals = integrals
             del integrals
             self.hamiltonian._sort_site_kind_coef()
             logging.info("Internal Hamiltonian representation has been successfully created")
@@ -189,6 +207,27 @@ class Model(ModelProto[ModelConfig]):
         logging.info("Reference energy for model is %.10f", self.ref_energy)
 
     def apply_within(self, configs_i: torch.Tensor, psi_i: torch.Tensor, configs_j: torch.Tensor) -> torch.Tensor:
+        if (
+            self._selected_integrals is not None
+            and configs_i is configs_j
+            and configs_i.device.type == psi_i.device.type == "cpu"
+            and psi_i.ndim == 1
+            and not psi_i.requires_grad
+            and psi_i.dtype in (torch.float64, torch.complex128)
+        ):
+            from ._selected_spin import MAX_ROWS, build_selected
+
+            if 0 < len(configs_i) <= MAX_ROWS:
+                if self._selected_rows is None or not torch.equal(configs_i, self._selected_rows):
+                    self._selected_rows = None
+                    self._selected_matrix = None
+                    try:
+                        self._selected_matrix = build_selected(configs_i, self._selected_integrals)
+                    except (MemoryError, ValueError) as error:
+                        logging.info("Using the native matvec for this support: %s", error)
+                    self._selected_rows = configs_i.clone()
+                if self._selected_matrix is not None:
+                    return torch.from_numpy(self._selected_matrix @ psi_i.resolve_conj().resolve_neg().numpy())
         return self.hamiltonian.apply_within(configs_i, psi_i, configs_j)
 
     def find_relative(

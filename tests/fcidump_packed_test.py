@@ -141,3 +141,29 @@ def test_warm_model_uses_file_backed_private_storage(tmp_path: Path, monkeypatch
             break
     else:
         pytest.fail("Hamiltonian coefficient storage has no file mapping")
+
+
+@pytest.mark.parametrize("layout", ["mapped", "standard"])
+def test_selected_cache_reuse_and_row_invalidation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: str
+) -> None:
+    path = tmp_path / "FCIDUMP"
+    path.write_text("&FCI NORB=2,NELEC=2,MS2=0,\n/\n-1 1 1 0 0\n0.1 2 1 0 0\n0.7 1 1 1 1\n")
+    monkeypatch.setattr(fcidump.platformdirs, "user_cache_path", lambda *args: tmp_path / "cache")
+    for _ in range(2):
+        model = fcidump.Model(fcidump.ModelConfig(path, cache_layout=layout, cache_selected=True))
+        rows = torch.tensor([[3], [6]], dtype=torch.uint8)
+        psi = torch.tensor([0.4j, 0.2], dtype=torch.complex128)
+        for _ in range(2):
+            expected = model.hamiltonian.apply_within(rows, psi, rows)
+            torch.testing.assert_close(model.apply_within(rows, psi, rows), expected)
+            matrix = model._selected_matrix
+            assert matrix is not None
+            torch.testing.assert_close(model.apply_within(rows, psi.conj(), rows), expected.conj())
+            assert matrix is model._selected_matrix
+            rows.copy_(rows.flip(0))
+        # Products between two different lists must keep the native path.
+        other = rows.flip(0)
+        torch.testing.assert_close(
+            model.apply_within(rows, psi, other), model.hamiltonian.apply_within(rows, psi, other)
+        )

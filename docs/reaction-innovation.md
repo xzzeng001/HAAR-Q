@@ -1,11 +1,6 @@
 # Which intervention changes a neural reaction-energy error?
 
-Working manuscript title: **When Lower Endpoint Energies Worsen Reaction
-Energy Differences in Selected-Space Neural Wavefunctions**. This title
-frames the experimentally identifiable failure mode. A claim to a more
-accurate solver requires independent evidence from a successful decision rule.
-
-## Prior art and the scope of the hypothesis
+## Relation to other methods
 
 A rowwise sum of two normalized, projected energies equals their difference.
 Aligning determinant labels makes shared proposals possible; the algebra alone
@@ -18,15 +13,6 @@ sets the following boundaries.
 | [Coe's MLCI](https://doi.org/10.1021/acs.jctc.9b00828) tested information transfer along molecular potential curves. [Selected-configuration NQS](https://doi.org/10.1021/acs.jpclett.6c00520) optimized neural states on selected configurations. | Neither transfer nor the selected-support neural ansatz establishes priority. |
 | [State-specific CIPSI/QMC](https://doi.org/10.1021/acs.jctc.9b00476) and [variance matching in neural VMC](https://doi.org/10.1088/2632-2153/ad1f75) address relative-energy accuracy. | Compare inexpensive variance and PT2 indicators with any new allocation policy. |
 | [Adaptive CI](https://doi.org/10.1063/1.4948308) used a two-dimensional energy estimate; [many-body wavefunction interpolation](https://doi.org/10.1038/s41467-025-57134-9) projected Hamiltonians onto spaces supplied by other geometries. | A two-dimensional Ritz step and cross-geometry trial vectors are established tools. |
-
-Our narrower hypothesis concerns a **nonstationary neural state** in a
-truncated determinant space. Before spending the next block of computation,
-can inexpensive interventions distinguish recoverable coefficient error,
-missing configurations, and a competing low-energy state? Can that information
-predict *which actual next action improves a held-out barrier per unit of
-work*? These are distinct questions. The release replays the first stage
-on saved states and tests its predictions against actual neural-training
-branches on independently reserved HCN/HNC seeds.
 
 ## Three variational probes
 
@@ -169,9 +155,7 @@ test direct cross-Hamiltonian estimators using frozen and fresh replicas,
 and measure which ground-state energy changes can be resolved from a
 characterized anchor.
 
-## What would justify a methods paper?
-
-### A contrast-level decision to test next
+## Signed changes in a reaction contrast
 
 The largest descent at each geometry is an endpoint policy. A genuinely
 reaction-directed decision would choose the *pair* of actions jointly.
@@ -213,31 +197,3 @@ point, without verified rounding. The point is to separate the special
 case where the sign of an error can be constrained from those that
 require additional evidence. This use of the variational principle is a
 baseline, not a proposed new theorem.
-
-Freeze thresholds and rules on the development reactions. At a held-out
-checkpoint, calculate the signals **before** continuing training. Fork its
-optimizer, support, random stream and state into three continuations. Spend
-the same additional measured budget on coefficient optimization, external
-selection plus refitting, or a competing initialization. Score the actual
-resulting barrier with an independent reference. The primary comparison is
-the signed paired change in absolute barrier error against the best fixed
-policy chosen on development data. Also report error relative to an oracle
-that retrospectively picked the best continuation, failure/abstention rates,
-and probe overhead. The oracle serves only for evaluation.
-
-Use a path with a stationary saddle and a separate net reaction energy.
-Stratify by measurable changes in occupations, spin, and overlap of active
-orbital subspaces. Near a crossing, state in advance whether the target is
-the lowest adiabatic state or a tracked diabatic character. Include a
-non-neural selected-CI/PT2 calculation with matched integrals, an
-iso-variance or iso-PT2 policy where applicable, energy-only multistart, and
-a policy based solely on residual norm. A nonpositive advantage under this
-comparison would support a diagnostic paper or a negative result; it would
-leave an adaptive reaction-barrier solver unvalidated.
-
-**中文定位。** 论文应回答一个可以被实验推翻的问题：面对相同的剩余机时，先修正神经
-系数、先扩充组态，还是换一个候选态，哪个决定能真正降低未知势垒的误差？三种探针
-把这些行动各自可触及的变分能下降量定义清楚。候选方向自身的降能和后续网络训练的
-收益是两种观测量。涉及自旋交叉、轨道重排或多参考性突变时，要分别检查目标根，
-并允许算法返回“证据不足”。现有两个体系属于开发集，单一分子上的多个种子不能
-充当多个独立反应；创新性最终取决于留出反应和等总成本干预试验。

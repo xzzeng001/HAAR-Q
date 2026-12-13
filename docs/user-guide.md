@@ -1,6 +1,6 @@
 # HAAR-Q user guide
 
-Run the commands below from the repository root. Start with the [standard input](../input.yaml) or jump to [installation](#installation), [inputs](#editing-the-standard-input), [outputs](#reading-a-calculation), or [GPU execution](#single-node-cuda-and-the-nitrogenase-p-cluster).
+Run the commands below from the repository root. Start with the [standard input](../input.yaml) or jump to [installation](#installation), [inputs](#editing-the-standard-input), [outputs](#reading-a-calculation), or [GPU execution](#single-node-cuda-and-photosystem-ii).
 
 ## Calculations and interfaces
 
@@ -9,8 +9,7 @@ batched VMC backward pass, see the [performance notes](performance.md).
 
 Molecular VMC also supports `ansatz=spin_backflow`. Shared spatial orbitals,
 total-spin projection and a particle/hole choice preserve the requested spin
-in a spin-complete selected space. The [paper analysis, P-cluster input and
-matched H₄ measurements](../examples/spin_backflow/README.md) explain the
+in a spin-complete selected space. The [PSII example](../examples/psii/README.md) and [matched H₄ measurements](../examples/spin_backflow/README.md) explain the
 energy conventions, cost and current accuracy.
 
 For the published benzene (30e,108o) Hamiltonian, memory-bounded operator
@@ -57,6 +56,7 @@ compares transfer across random seeds and records a failed endpoint optimization
 
 | System | Active electrons / spatial orbitals | What the example tests |
 | --- | --- | --- |
+| [PSII oxygen-evolving complex](../examples/psii/README.md) | **44/35** and **112/73** | Singlet projection and Mn–ligand active-space selection in a first-shell model |
 | [Cr₂](../examples/cr2/README.md) | 4/4, 12/12, **48/42** | Small FCI controls and a separate all-electron Ahlrichs benchmark with a published extrapolated SHCI energy |
 | [Iron–sulfur clusters](../examples/iron_sulfur/README.md) | [2Fe–2S] 30/20 and [4Fe–4S] 54/36 | Ligand and metal orbitals in localized active spaces with published DMRG results |
 | [FeMoco](../examples/catalysts/README.md) | **54/54** and **65/57** | Two distinct nitrogenase cofactor model structures, including an odd-electron spin sector |
@@ -186,7 +186,7 @@ directory, for example with `python -m haar_q -i examples/h2/input.yaml`.
 Existing jobs using a working-directory `config.yaml` or Hydra's
 `--config-name` option still work.
 
-#### Single-node CUDA and the nitrogenase P-cluster
+#### Single-node CUDA and photosystem II
 
 Use one HAAR-Q process per job. The ordinals in `common.gpu_devices` are relative to the
 devices visible to that process. The first GPU owns the network parameters, optimizer,
@@ -218,6 +218,24 @@ source and target determinants. For example, 1,000,000 terms occupy 26.7 MiB per
 Network replicas, temporary tensors and the primary solver workspace need additional memory.
 The matvec cost still grows with the product of the term count and the selected source count.
 Adding cards distributes work within one node. Multi-node MPI/DDP launches are unsupported.
+
+The [PSII inputs](../examples/psii/README.md) include both FCIDUMPs. Start
+with 35 orbitals and then switch to 73. The following two-GPU example
+requests native CUDA products. Its timing and memory use require a GPU node.
+
+```bash
+srun --nodes=1 --ntasks=1 --gpus-per-node=2 python -m haar_q -i examples/psii/extended.yaml common.device=cuda 'common.gpu_devices=[0,1]' options.system.fcidump.cache_selected=false
+```
+
+On CPU, `options.system.fcidump.cache_selected=true` builds a sparse Slater–Condon
+matrix for repeated products on one fixed determinant list. It checks the packed
+rows before each reuse. This additional cache is independent of the mapped
+operator used to select new rows. Construction scans pairs of determinants,
+so enable it for repeated double-precision products on modest, sparse supports.
+A different source and target, more than 8,192 rows, or more than 2,000,000
+connected lower-triangle pairs uses native products.
+
+##### Retained nitrogenase benchmark
 
 The [P-cluster input](../examples/pcluster/input.yaml) is a one-cycle Transformer HAAR-SCI
 smoke calculation. For the supplied nitrogenase [8Fe–7S] integral file, `NORB=73`,
