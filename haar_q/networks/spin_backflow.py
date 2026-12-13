@@ -25,6 +25,7 @@ class SpinBackflowConfig:
     twice_spin: int | None = None
     representation: str = "auto"
     reference_occupation: str = ""
+    proposal_occupation: str = ""
 
     def create(self, model: _Sector) -> "SpinBackflow":
         net = SpinBackflow(
@@ -35,6 +36,7 @@ class SpinBackflowConfig:
             self.twice_spin,
             self.representation,
             self.reference_occupation,
+            self.proposal_occupation,
         )
         logging.info(
             "Spin backflow: 2S=%d, %d %s, hidden=%d",
@@ -82,6 +84,7 @@ class SpinBackflow(torch.nn.Module):
         twice_spin: int | None = None,
         representation: str = "auto",
         reference_occupation: str = "",
+        proposal_occupation: str = "",
     ) -> None:
         super().__init__()
         self.norb, self.spin_up, self.spin_down = norb, spin_up, spin_down
@@ -104,19 +107,31 @@ class SpinBackflow(torch.nn.Module):
             doubles = (nel - self.twice_spin) // 2
             reference_occupation = "2" * doubles + "a" * (spin_up - doubles) + "b" * (spin_down - doubles)
             reference_occupation = reference_occupation.ljust(norb, "0")
-        ref = reference_occupation.lower()
-        self.ref_up = tuple(i for i, v in enumerate(ref) if v in "a2")
-        self.ref_down = tuple(i for i, v in enumerate(ref) if v in "b2")
-        if (
-            len(ref) != norb
-            or not set(ref) <= set("2ab0")
-            or len(self.ref_up) != spin_up
-            or len(self.ref_down) != spin_down
-            or ref.count("a") + ref.count("b") < self.twice_spin
-        ):
-            raise ValueError(
-                "reference_occupation needs one 0/a/b/2 per orbital, the correct sector and at least 2S singles."
-            )
+
+        def decode(value: str, name: str) -> tuple[tuple[int, ...], tuple[int, ...]]:
+            ref = value.lower()
+            alpha = tuple(i for i, v in enumerate(ref) if v in "a2")
+            beta = tuple(i for i, v in enumerate(ref) if v in "b2")
+            if (
+                len(ref) != norb
+                or not set(ref) <= set("2ab0")
+                or len(alpha) != spin_up
+                or len(beta) != spin_down
+                or ref.count("a") + ref.count("b") < self.twice_spin
+            ):
+                raise ValueError(f"{name} needs one 0/a/b/2 per orbital, the correct sector and at least 2S singles.")
+            return alpha, beta
+
+        self.ref_up, self.ref_down = decode(reference_occupation, "reference_occupation")
+        self.beta_dim = math.comb(norb, spin_down)
+        self.dimension = math.comb(norb, spin_up) * self.beta_dim
+        self._seeds = [_rank(self.ref_up) * self.beta_dim + _rank(self.ref_down)]
+        if proposal_occupation:
+            a, b = decode(proposal_occupation, "proposal_occupation")
+            extra = _rank(a) * self.beta_dim + _rank(b)
+            if extra in self._seeds:
+                raise ValueError("proposal_occupation must differ from reference_occupation.")
+            self._seeds.append(extra)
         up, down = self.ref_up, self.ref_down
         if self.holes:
             up = tuple(i for i in range(norb) if i not in up)
@@ -135,8 +150,6 @@ class SpinBackflow(torch.nn.Module):
                 torch.nn.Linear(hidden, norb * self.nparticles, bias=False),
             )
             self.project = SpinProjector(len(up), len(down), self.twice_spin)
-        self.beta_dim = math.comb(norb, spin_down)
-        self.dimension = math.comb(norb, spin_up) * self.beta_dim
 
     def load_state_dict(self, state_dict: Mapping[str, Any], strict: bool = True, assign: bool = False) -> Any:
         # Different spin targets can have identical parameter shapes.
@@ -191,12 +204,13 @@ class SpinBackflow(torch.nn.Module):
         count = min(batch_size, self.dimension)
         if count < 1:
             raise ValueError("Request a positive number of seeds.")
-        ref = _rank(self.ref_up) * self.beta_dim + _rank(self.ref_down)
+        if count < len(self._seeds):
+            raise ValueError("proposal_occupation requires at least two unique seeds.")
         rng = self._rng()
         if count == self.dimension:
-            ranks = [ref, *(i for i in range(count) if i != ref)]
+            ranks = [*self._seeds, *(i for i in range(count) if i not in self._seeds)]
         else:
-            picks = {ref: None}
+            picks = dict.fromkeys(self._seeds)
             for _ in range(2 * count):
                 if len(picks) == count:
                     break
@@ -212,6 +226,8 @@ class SpinBackflow(torch.nn.Module):
 
     @torch.no_grad()
     def generate(self, batch_size: int, block_num: int = 1) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, None]:
+        if len(self._seeds) > 1:
+            raise ValueError("proposal_occupation requires unique_seeds=true.")
         if batch_size < 1:
             raise ValueError("Request a positive number of seeds.")
         rng = self._rng()

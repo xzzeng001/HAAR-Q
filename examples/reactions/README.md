@@ -68,8 +68,7 @@ the joint rule's accepted count. A dash denotes an empty accepted set.
 
 For the forward barrier, the ordinary Hamiltonian residual ties the joint
 score at five accepted. The directions share a saddle and the seeds repeat
-one reaction. These counts measure behavior on this example only. The
-[study design](../../docs/jctc2-reaction-barriers.zh-CN.md) specifies further tests.
+one reaction. These counts measure behavior on this example only.
 
 To regenerate the table, use a fresh output folder and CSV name. This step
 requires the scientific installation with PySCF. Use one CPU thread.

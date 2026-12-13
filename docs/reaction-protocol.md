@@ -217,27 +217,7 @@ The variational and PT2-corrected contrasts were 0.05121745049 and
 −0.0225 kcal/mol. The stop criterion controls the estimated perturbative
 tail. Verifying the target electronic state remains a separate test.
 
-## 投稿实验中的解释口径
-
-以 H₃ 和 HCN/HNC 作为开发集。先复核 H₃ 每端的基态权重和自旋，再用全价层
-HCN/HNC 的 A–D 四组对照区分权重迁移、选基及网络拟合的贡献。可用同一几何与积分的
-HAAR-SCI 和按相当 PT2 精度收敛的经典 SCI 作外部对照，分别列出变分值与校正值。
-对组态空间截断的波函数，离线 Ritz 和 FCI 默认在固定自旋投影扇区内取最低根。
-涉及指定总自旋时另检自旋和目标态投影，近简并根优先比较子空间权重。
-
-v0.10.0 制定的扩展方案沿用全价层 HCN/HNC 的十个配对种子，把每端行列式上限从 128 增到
-512、2,048。各端各轮记录实际规模；每个上限分别估计共享选基、参数迁移及其交互的
-有符号误差和绝对误差效应。对同一批快照做离线分解，检验扩大空间能否降低截断误差，
-以及拟合误差是否同时增长。将三次重启的总预算与一次长训练配平，再评价自旋筛查
-的收益。若经典 SCI/PT2 在同一积分上仍更准、更快，正文应同时报告这一结果。
-
-v0.11.0 的[预算实验](../examples/reactions/scale-study.md)和[等成本重启实验](../examples/reactions/restart_cost.md)
-记录了这些对照的结果。[环丁二烯留出小试](../examples/reactions/cbd.md)已覆盖基态特征变化；
-OH 抽氢及独立反应集上的训练策略检验仍待开展。按反应报告每个种子的原始能差、
-绝对误差、错根率、首次达标时间和未达标次数。正反向势垒与净反应能满足线性恒等式，
-不能当成三个独立样本。组内可预设十次有九次同时满足态身份与 1 kcal/mol 门槛，
-该门槛属于研究设计。不同轨道、基组或碎片分离约定下的文献值用于评价化学模型，
-不能替代相同哈密顿量下的求解器参考值。
+## Related methods
 
 The original HAAR-SCI paper establishes the single-geometry selection and
 diagonalization baseline. Prior CIPSI work addresses balanced truncation along a
@@ -245,5 +225,4 @@ curve, and NQS studies compare selected supports with stochastic training. The
 four-arm design tests their relevance to reaction contrasts within this solver.
 [HAAR-SCI](https://doi.org/10.1021/acs.jctc.5c01415) ·
 [CIPSI along F₂](https://doi.org/10.1063/1.4905528) ·
-[Selected-configuration NQS](https://doi.org/10.1021/acs.jpclett.6c00520) ·
-[JCTC author guidelines](https://researcher-resources.acs.org/publish/author_guidelines?coden=jctcce)
+[Selected-configuration NQS](https://doi.org/10.1021/acs.jpclett.6c00520)

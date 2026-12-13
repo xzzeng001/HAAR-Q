@@ -9,5 +9,6 @@ include examples/reactions/*.md
 include examples/reactions/results/*.csv examples/reactions/results/*.json
 recursive-include examples *.py *.yaml *.xyz *.FCIDUMP *.FCIDUMP.gz *.wavefunction README.md LICENSE*.txt
 recursive-include tests *.py
+include examples/psii/*.csv
 recursive-include examples/spin_backflow *.md *.csv
 recursive-include benchmarks *.py

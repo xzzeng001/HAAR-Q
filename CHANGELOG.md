@@ -1,5 +1,11 @@
 # HAAR-Q changelog
 
+## 0.14.0
+
+Spin backflow accepts an optional second unique proposal without changing network initialization. The extended PSII input uses this option to probe ligand-to-metal transfer.
+
+0.13.2 → 0.14.0 (MINOR). Adds a reusable sparse selected-space CPU product for restricted FCIDUMP calculations. It is disabled by default. The [photosystem II benchmark](examples/psii/README.md) supplies two active spaces for the Mn₄CaO₅ center, with inputs for singlet-projected VMC and selected CI. The nitrogenase examples remain available.
+
 ## 0.13.2
 
 0.13.1 → 0.13.2 (PATCH). The standard input inherits repeated defaults from
@@ -13,7 +19,7 @@ stopping rules on 24 H₃ runs and replays the HCN/HNC budget study.
 
 ## 0.13.1
 
-0.13.0 → 0.13.1 (PATCH). Single-geometry VMC, guide sampling and reaction VMC now import their shared energy and proposal routines directly. Total-spin diagnostics live beside the determinant support code. The CLI, objective, input format and checkpoint format are preserved. The [user guide](docs/user-guide.md) collects the full calculation reference. The [second-paper plan](docs/jctc2-reaction-barriers.zh-CN.md) connects existing counterexamples with prospective tests of electronic barriers.
+0.13.0 → 0.13.1 (PATCH). Single-geometry VMC, guide sampling and reaction VMC now import their shared energy and proposal routines directly. Total-spin diagnostics live beside the determinant support code. The CLI, objective, input format and checkpoint format are preserved. The [user guide](docs/user-guide.md) collects the full calculation reference.
 
 ## 0.13.0
 

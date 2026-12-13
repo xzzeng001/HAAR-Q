@@ -16,6 +16,9 @@ wheels/
 # Calculation output directories
 outputs/
 
+# Local notes and draft documents
+/private/
+
 # Version
 /haar_q/_version.py
 

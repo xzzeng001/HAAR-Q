@@ -14,3 +14,4 @@ options:
       twice_spin: null            # 2S; null selects |MS2| from the integral file.
       representation: auto        # auto uses holes above half filling; electron and hole force either form.
       reference_occupation: ""    # Optional 0/a/b/2 string in spatial-orbital order, used for initialization and seed proposals.
+      proposal_occupation: ""     # Optional second unique seed. Does not change network initialization.

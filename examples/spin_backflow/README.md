@@ -1,5 +1,7 @@
 # Spin-adapted backflow in HAAR-Q
 
+The [PSII Mn₄CaO₅ example](../psii/README.md) includes 35- and 73-orbital integrals, open-shell reference occupations and singlet-projected inputs.
+
 ## What the paper demonstrates
 
 Li, Wu, Zhang, Fang and Li benchmarked the FeMo cofactor of nitrogenase (FeMoco), CAS(113e,76o), targeting a quartet. The [8Fe–7S] P-cluster is a distinct cofactor. Both comparisons below use electronic active-space energies with the scalar core offset **excluded**. [JCTC paper](https://doi.org/10.1021/acs.jctc.6c02055) · [Author manuscript, Figure 5](https://arxiv.org/html/2604.06841v2#S2.SS5) · [DMRG Tables S4–S5](https://arxiv.org/pdf/2506.13386#page=12)
@@ -46,6 +48,13 @@ From the repository root with the HAAR-Q scientific Python environment active:
 ```powershell
 python -m haar_q -i input.yaml ansatz=spin_backflow options.method.vmc.spin_diagnostic_twice_s=0
 python examples/spin_backflow/benchmark.py --output h4-replay.csv
+python -m haar_q -i examples/psii/input.yaml
+python -m haar_q -i examples/psii/extended.yaml
+```
+
+The earlier nitrogenase control requires a separate integral file.
+
+```powershell
 python examples/spin_backflow/paired_reference.py "J:/paper/HAAR-SCI/data2/Pcluster/models/FCIDUMP"
 python -m haar_q -i examples/pcluster/spin-backflow.yaml "files.fcidump=J:/paper/HAAR-SCI/data2/Pcluster/models/FCIDUMP"
 ```

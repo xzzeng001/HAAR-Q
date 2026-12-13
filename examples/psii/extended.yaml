@@ -1,0 +1,57 @@
+# PSII first-shell model, 112 electrons in 73 spatial orbitals. This is a short numerical check.
+defaults:
+  - method: vmc
+  - system: fcidump
+  - ansatz: spin_backflow
+  - optim: adam
+  - _self_
+common:
+  device: cpu
+  gpu_devices: []
+  hamiltonian_term_batch_size: 1000000
+  dtype: float64
+  max_relative_step: 1
+  parent_path: null
+  random_seed: 2333
+  checkpoint_interval: 1
+files:
+  fcidump: S1-73.FCIDUMP.gz
+  ref_energy: null  # No reference ground energy is assigned.
+symmetry: u1u1
+sampling_control:
+  seed_count: 4
+  unique_seeds: true
+  target_basis_size: 7800  # Accommodates two 14-open-shell blocks and one 12-open-shell block.
+training:
+  optimizer_steps: 5
+  learning_rate: 0.001
+states:
+  roots: 2
+  residual_tolerance: 1.0e-8
+options:
+  system:
+    fcidump: {cache_layout: mapped, cache_selected: true}
+  method:
+    vmc:
+      amplitude_batch_size: 256
+      spin_diagnostic_twice_s: 0
+    haar:
+      initial_references:
+        - {occupation: '222222222222222aaaabbbaaabbbb00000022222222222222222222222222222222220000', coefficient: 1.0}
+        - {occupation: '222222222222222bbbbaaabbbaaaa00000022222222222222222222222222222222220000', coefficient: -1.0}
+      krylov_extend_first: true
+      krylov_extend_count: 12
+      krylov_iteration: 4
+  ansatz:
+    spin_backflow:
+      hidden: 16
+      twice_spin: 0
+      representation: auto
+      # Mn1 and Mn3 alpha, Mn2 and Mn4 beta before singlet projection.
+      reference_occupation: '222222222222222aaaabbbaaabbbb00000022222222222222222222222222222222220000'
+      # Strongest single transfer among the added occupied donors and the open Mn orbitals.
+      proposal_occupation: '222222222222222aaaabbbaa2bbbb00000022222222222222a22222222222222222220000'
+hydra:
+  searchpath: [pkg://haar_q.conf]
+  run:
+    dir: outputs/psii/73/${action.name}/${now:%Y-%m-%d_%H-%M-%S-%f}
