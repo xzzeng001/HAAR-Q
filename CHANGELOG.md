@@ -1,5 +1,12 @@
 # HAAR-Q changelog
 
+## 0.14.1
+
+0.14.0 → 0.14.1 (PATCH). The H₃ saddle example now checks explicitly capped
+supports against the requested determinant count and the same full-space FCI
+reference. Add [six- and eight-determinant controls](examples/reactions/README.md#changing-the-fitted-space)
+and a replay of the endpoint energies. The solver, defaults and saved states are unchanged.
+
 ## 0.14.0
 
 Spin backflow accepts an optional second unique proposal without changing network initialization. The extended PSII input uses this option to probe ligand-to-metal transfer.

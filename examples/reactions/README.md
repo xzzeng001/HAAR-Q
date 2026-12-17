@@ -86,6 +86,32 @@ python examples/reactions/probe_study.py --case h3-saddle --runs outputs/h3-scre
 python examples/reactions/reliability.py --saddle h3-check.csv
 ```
 
+### Changing the fitted space
+
+The [six-row](results/h3-saddle-k6.csv) and [eight-row](results/h3-saddle-k8.csv)
+tables use the same 24 runs per setting as the nine-row control above. HAAR-Q
+0.14.0 used one CPU thread per run and float64. Repeating the uncapped case
+reproduced the archived CSV byte for byte. All runs draw the complete set of
+nine candidates. Only the number retained during warm-up and training changes.
+The runs at different caps are separate fits. These tiny fixed-projection
+examples deliberately stress truncation and may mix total spins.
+
+In the loop above add `options.method.reaction.support_cap=6` or
+`options.method.reaction.support_cap=8` and use a new run directory and CSV
+per setting. The probe script checks that the cap was reached. Run the
+following command to replay the bundled data without retraining.
+
+```powershell
+python examples/reactions/h3_support.py
+```
+
+Each line compares absolute errors against the same fixed-projection FCI
+barrier, in kcal/mol. At each endpoint the update takes the larger lowering
+from two separate two-dimensional Ritz solves, one along the internal
+residual and one along the external residual. The enlarged trial can leave
+the fitted support. There is no network update. The last columns count
+errors above 1 kcal/mol among the 12 smallest scores for each check.
+
 ## H + H₂ → H₂ + H
 
 Atoms A, B and C lie on the z axis in fixed label order. The A–B and B–C

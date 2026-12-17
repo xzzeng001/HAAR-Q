@@ -175,12 +175,14 @@ def evaluate(case: str, summary: Path, integral_root: Path, replicas: list[Path]
         archive = summary.parent / manifest["snapshots"][-1]
         final = load_snapshot(archive)
         scored = score_snapshot(archive, integral_root=integral_root)
+        dimension = manifest["sector"]["dimension"]
+        expected = min(modes["support_cap"] or dimension, dimension)
         for row in rows:
             name = row["endpoint"]
             state = final["endpoints"][name]
             control = scored["endpoints"][name]
-            if row["n_support"] != 9 or abs(row["fci_Eh"] - control["fci_Eh"]) > 1e-9:
-                raise ValueError("The saddle control requires all nine determinants and matching FCI energies.")
+            if row["n_support"] != expected or abs(row["fci_Eh"] - control["fci_Eh"]) > 1e-9:
+                raise ValueError("The saddle control requires the requested support size and matching FCI energies.")
             _, residual = spin_residual(state["basis"], state["amplitudes"], *snapshot_sector(final), 0.5)
             row["spin_residual"] = residual
             row["previous_Eh"] = manifest["cycles"][-2]["energies"][name]
